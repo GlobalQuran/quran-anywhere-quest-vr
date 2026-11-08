@@ -94,3 +94,10 @@ The app is a PWA (`manifest.webmanifest`, `sw.js`, icons in `img/icons/`, copied
 4. **Signing key**: Bubblewrap creates a keystore on `init`. Keep it and its passwords safe and out of git (a lost key means no updates). Put the key's SHA-256 fingerprint in `/.well-known/assetlinks.json`.
 5. **Test** by sideloading the APK to a Quest with `adb install`.
 6. **Upload** the APK under Distribution > Builds, then complete the store listing, content rating, data-use checkup and privacy policy, and submit for review.
+
+### Where it stands (8 Nov 2026)
+- **Hosted** at https://quest.globalquran.com (Cloudflare Pages project `gq-quest-vr`, set up with Terraform in the private `microservices/terraform`, service `gq-static-site`; a terraform apply re-uploads the files when any change).
+- **Package** `com.globalquran.vr`, Meta Dashboard Application ID `1483610931493249`, immersive mode, minSdk 23, targetSdk 32. Settings are in `android/twa-manifest.json`; the project and APK are generated, not committed.
+- **Signing key** lives outside the repo in `~/.gq-signing/quest-vr/` (keystore + `passwords.env`). **Back it up**: losing it means no more updates. Its SHA-256 fingerprint is in `.well-known/assetlinks.json`.
+- **Rebuild** (needs bubblewrap installed, JDK 17 and Android build-tools 34.0.0): `cd android && set -a && . ~/.gq-signing/quest-vr/passwords.env && set +a && bubblewrap update && bubblewrap build --skipPwaValidation`. Raise `appVersionCode` in `twa-manifest.json` for every upload.
+- Privacy policy page: `privacy.html` (https://quest.globalquran.com/privacy.html once deployed).

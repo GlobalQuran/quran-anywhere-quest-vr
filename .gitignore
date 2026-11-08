@@ -11,3 +11,9 @@ graphify-out/
 
 # testing-only 360° room photos (~11 MB, CC0 from Poly Haven) used by ?bg=photo:… to try the words against a real room; not part of the app
 rooms/
+
+# the Android (Meta Quest) package: only its settings are kept; the project, APK/AAB and keys are generated or private
+android/*
+!android/twa-manifest.json
+*.keystore
+*.jks

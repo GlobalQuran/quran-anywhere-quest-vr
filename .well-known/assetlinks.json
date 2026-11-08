@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.globalquran.vr",
+      "sha256_cert_fingerprints": ["15:33:CF:F3:38:11:95:59:C5:2C:3B:F5:A1:4E:60:FF:53:AC:2B:CA:A3:7C:90:B3:EA:88:26:D7:45:8F:90:0D"]
+    }
+  }
+]
