@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Global Quran in VR</title>
 <meta name="description" content="The Global Quran reader as floating text in mixed reality (WebXR): works on Meta Quest, in a browser preview, and in a headset emulator.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a2224">
+<link rel="icon" type="image/png" href="img/icons/icon-192.png">
+<link rel="apple-touch-icon" href="img/icons/icon-192.png">
 <link rel="stylesheet" href="vr.css?v=3">
 </head>
 <body>
@@ -47,5 +51,6 @@
 <div class="toast" id="toast" hidden></div>
 <audio id="au" crossorigin="anonymous" preload="auto"></audio>
 <script type="module" src="vr.js?v=28"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>

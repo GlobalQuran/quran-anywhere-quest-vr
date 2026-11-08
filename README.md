@@ -83,3 +83,14 @@ The words can be made easier to read in any room with **Shade behind words**, **
 ## Credits
 
 three.js (MIT, `vendor/`); the Amiri Quran font, the `SurahNames` font, the golden frame pictures (`img/`) and `data/surahs.json` copied from the Global Quran reader; 360° room photographs from Poly Haven (CC0, https://polyhaven.com).
+
+## Publishing to the Meta Horizon Store (WebXR PWA)
+
+The app is a PWA (`manifest.webmanifest`, `sw.js`, icons in `img/icons/`, copied from the Global Quran reader). Meta takes a WebXR PWA as a signed Android package (a Trusted Web Activity) made with Meta's Bubblewrap fork.
+
+1. **Host it** on a public HTTPS origin (the same static files; no build step). That origin must also serve `/.well-known/assetlinks.json`.
+2. **Dashboard**: the app is created in the Meta Developer Dashboard (Quest Anywhere VR, platform Meta Horizon Store). Note its Application ID.
+3. **Package**: `npm i -g @meta-quest/bubblewrap-cli`, then `bubblewrap init --manifest=https://<origin>/manifest.webmanifest --metaquest` (immersive mode; choose a package name once and keep it), set `targetSdk = 32` in the generated Gradle project, `bubblewrap build`. Needs a JDK and the Android SDK.
+4. **Signing key**: Bubblewrap creates a keystore on `init`. Keep it and its passwords safe and out of git (a lost key means no updates). Put the key's SHA-256 fingerprint in `/.well-known/assetlinks.json`.
+5. **Test** by sideloading the APK to a Quest with `adb install`.
+6. **Upload** the APK under Distribution > Builds, then complete the store listing, content rating, data-use checkup and privacy policy, and submit for review.
