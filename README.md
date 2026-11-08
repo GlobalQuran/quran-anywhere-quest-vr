@@ -1,0 +1,85 @@
+# Global Quran in VR (WebXR prototype)
+
+The Global Quran reader as **floating text in the room**: the verse and its translation hang in the air, the Mushaf tajweed colours stay, and the recitation plays with
+rings of light that follow the voice. It is a plain web page (three.js, no build step), so it runs in a browser right now, in a headset emulator, and in the
+**Meta Quest Browser** (mixed reality: the words float in your real room).
+
+Same data and fonts as the website: the **Madani mushaf** (Quran.com page glyph font, with the tajweed colour version) and its glyph data from `cdn.globalquran.com`, translations from `api.globalquran.com`, recitation from `audio.globalquran.com`. The Arabic font menu also offers Amiri Quran (`?font=amiri`).
+
+## Run it
+
+```bash
+make start          # http://localhost:8791
+```
+
+1. **In a browser (no headset):** open it, drag to look around, click the floating controls under the verse (or use the bar at the top). The background is a night sky here; in a headset see "Background" below.
+2. **Headset emulator:** install the *Immersive Web Emulator* browser extension (Meta), open the page, and the **Enter mixed reality / Enter VR** buttons appear. The emulator simulates a Quest and its controllers on your computer.
+3. **Meta Quest:** WebXR needs https (or localhost). Either put the folder on any https host, or with the headset on USB use `adb reverse tcp:8791 tcp:8791` and open `http://localhost:8791` in the Quest Browser. Then **Enter mixed reality**.
+
+URL options: `?s=2&a=255` (surah and verse), `?t=en.sahih` (translation id, `none` for Arabic only), `?view=book`, `?tl=1` (transliteration), `?rec=ar.alafasy|off`, `?trrec=auto|en.walk|off`, `?font=amiri`, `?glow=0..100`, `?shade=0..1`, `?dim=0..0.8`. Testing only: `?bg=photo:lythwood_lounge|passthrough|room|ripples|sky|aurora`.
+
+## Background
+
+There is no background menu; it follows the view, and it is the same for both: **nothing around the words or the book card** (the card is only the card, and outside it you see what you are looking at). In a mixed-reality (AR) session that is your own room through the headset; in a closed VR headset or in the browser it is plain dark.
+
+## Seeing what a real room does to the words (testing only)
+
+The `?bg=photo:...` option (not in any menu) puts 360° photographs of real rooms behind the verse (a living room, a bright room with a window, a bedroom, an old hall, a café, a courtyard by day and at night), so you can judge
+legibility the way a headset's passthrough would show it. Drag to look around inside the photo.
+
+- **What you will see in a headset:** your actual room, live, with its light, clutter, windows and lamps behind the words. White text over a bright wall or a window is the hard case (try the living room and the bright room).
+- **What the app can't do:** it cannot see the camera feed, so it cannot pick a colour to suit the room, move out of the way of a window, or hide real objects. It can only protect legibility generally: a dark outline on the letters,
+  a soft **shade behind the words** (slider), and **Dim the room** (a translucent dark sphere around you, which also dims the real room in mixed reality).
+- **What a photo can't show:** live depth and parallax as you move your head, camera noise and slightly soft passthrough video, your hands and other people, and the room's real scale. Treat it as a good test of colour and contrast, not of comfort.
+- Photos: CC0 from Poly Haven (`rooms/`, about 11 MB; delete the folder and the `?bg=photo:` option if you do not need it).
+
+## The control strip, the book card and the settings
+
+The strip you look down at has six buttons: **previous, play, next, what a tap does (a pointing hand with ripples; its small badge shows the result: a chevron = next verse, play/pause mark = plays or pauses), floating words / book card, settings** (the cog).
+
+- **Floating words** (default): the verse floats with nothing behind it (no backdrop in VR, your own room in mixed reality): the reference between two gold rules, the Arabic, the translation in a book serif, and the verse settling in part by part. Glow and shade behind the words keep it readable.
+- **Book card** (`?view=book`): the reader's own page, drawn the same way: the paper with its spine shade and grain, the whole **golden frame** (the eight slices in `img/frame_*@4x.webp`, cut exactly as `app.css` cuts them; no ribbon), the **calligraphic surah title** between gold rules with diamond ends (the `SurahNames` font), the reference, the Arabic, transliteration and the translation in the book serif with the translator's name beneath. **Inside the frame it animates exactly like the reader's Listen view** (its default *Ripples* look): the breathing halo, the surah's name in calligraphy, rings of light spreading out, a lobed ring that follows the recitation's waveform, and drifting motes; slow when idle, fuller while it plays. Around the book: the reader's page background (a soft gradient with the faint lattice of overlapping circles) and a glow under the book. **Theme: Day or Night** (settings, `?theme=night`).
+- **A new verse arrives the way it does in the reader's Listen**: the old one fades out (about a third of a second), then each Arabic word rises a little and comes out of a blur, one after another (45 ms apart), and the translation follows. It uses the reader's own timing and easing (a quick start and a long soft settle), and the whole verse also settles in a little low and small, and lifts away the same way. It is one small shader with a map of when each word starts, so nothing is re-uploaded per frame (floating words and the book card both). On the book card the animated page behind also reacts to a new verse: the light swells and a ring of light goes out.
+- **Progress bar**: while audio plays a thin gold bar at the bottom (under the last line on the floating words, inside the frame on the book card) fills from the right (the Arabic is read right to left), over the whole queue (Arabic, then the translation voice). It shows on the floating words and, inside the golden frame, on the book card.
+- **The reference is always written `AL-BAQARA · 2:240`**, between gold rules under the surah's calligraphic name, in gold, the same two lines on the floating words and on the book card (a deeper gold on the day page).
+- **What shows**: Arabic text, transliteration and the translation can each be turned off, but one must show. If you close settings with all three off, the Arabic text comes back on by itself; if any other one is on, the Arabic stays off.
+- **Defaults**: Arabic text, transliteration and the English (Saheeh International) translation are on, the Arabic reciter is Alafasy, and the translation voice is **Auto**, which follows the translation's language (English: Ibrahim Walk; choose Urdu and the Urdu voice is used). Tajweed's full colour key (all seventeen rules, as in the reader) is in Settings, Text, Colour key; there is no small key under the verse any more.
+- **Settings** (the cog, or `?settings=1`): a panel floats to the right of the verse (in the browser the view turns to it). Pinch or click. Four tabs, one kind of choice each: **Reading** (go to a surah or verse, and what a tap on the verse does), **Text** (show Arabic text and/or transliteration, the translation or none, the Arabic font, tajweed colours), **Audio** (Arabic reciter, translation voice) and **Display** (floating words / book card; on the book card day or night, on floating words the glow and the shade; the room dim in mixed reality). Lists (surahs, translations, reciters…) open as a page of their own with a Back button. Previous / play / next stay on the strip.
+- The web page's top bar has the same choices for testing in a browser; it is hidden once a headset session starts.
+
+## Turning verses and playing audio
+
+**A tap (a click, or a pinch) on the verse goes to the next verse.** Previous is on the strip, a hand flick, the controller or the arrow keys. **Play and pause are on the strip** (the play button); nothing plays until you press it. The button next to it (book / headphones) can make a tap play and pause instead (`?mode=listen`, the HUD "Mode" menu).
+
+- **Hands (no controllers, e.g. Meta VR Glasses):** pinch a button on the strip or the verse (a pinch on the verse = next). **Flick a raised hand sideways: right = next verse, left = previous.** It needs a quick stroke of 12 cm or more at about 1.2 m/s, with the hand in front of you and not pinching; then it waits 0.8 s so the swing back does not turn the verse again. The numbers are in `FLICK` in `vr.js` and want tuning on a real headset.
+- **Audio by gesture:** **pinch and hold for about 0.6 s** (on anything) turns the recitation on or off; the play button on the strip does the same (and so does a plain tap in the tap-plays mode). A short toast says "Recitation on / off".
+- Controller buttons (any mode): **A / X** next, **B / Y** previous, a flick of the thumbstick right = next, left = previous (the same as the hand flick); the trigger is a tap, and holding it is the audio toggle. Arrow keys in the browser.
+
+The control strip (and the tajweed colour key under it) shows when you look down in a headset; HUD "Controls: Always" (`?ctl=always`) keeps it in view. In the browser it is always visible. The tajweed colour key no longer sits under the verse.
+
+The words can be made easier to read in any room with **Shade behind words**, **Glow on the words** (a warm halo around the letters, `?glow=0..100`, default 30) and **Dim the room**. The same sliders are in the in-headset settings panel (floating words only) as well as on the web page.
+
+## In the headset
+
+- The verse is placed where you are looking when the session starts, about 2.4 m away at eye level; **squeeze** (grip) to bring it back in front of you.
+- **Look down** and the controls appear under the verse (previous, play / pause, next, what a tap does, floating words / book card, settings). Point and pinch or press the trigger. A pinch on the verse goes to the next verse.
+- Mixed reality uses your real room as the background (the **Your real room** look). In plain VR the virtual looks are used (a room, ripples, night sky, aurora).
+- Text is drawn with a soft dark outline so it stays readable over a bright wall. The browser cannot see the camera feed, so it cannot adapt to the room.
+
+## How it works
+
+- `vr.js` lays each verse out as ordinary HTML in the page, draws it onto a canvas through an SVG `foreignObject` (the fonts are embedded there), and hangs the canvas as a texture on a plane.
+  Mushaf: one glyph per word, each in its own page's font (`v4` colour font for tajweed, `v2` plain), exactly as the reader does it; the colour font's baked-in black is flipped for light text. Amiri Quran uses the API's tajweed markup (`[h:1[ٱ]`) as coloured spans.
+- Backgrounds are three.js scenes: a virtual room, floor ripples (they widen and brighten with the voice, via an `AnalyserNode`), a night sky (shader stars, a crescent, a horizon glow) and an aurora (a shader).
+- Audio: `https://audio.globalquran.com/ar.alafasy/mp3/128kbs/{globalAyah}.mp3`, advancing verse by verse.
+
+## Known limits (this is a prototype)
+
+- Only tested in a desktop browser. The headset session code (placement, controllers, hand pinch, mixed reality) follows the WebXR / three.js API but has **not been run on a Quest or in the emulator yet**.
+- Rendering text through SVG `foreignObject` works in Chromium (Quest Browser, Chrome, Edge); Safari (Vision Pro) may refuse to draw it to a canvas. A glyph-atlas text path would be the fix.
+- One reciter, one translation voice off. No word-by-word, no saved place, no bookmarks.
+- Meta Store: a WebXR app does not have to be in the store (anyone can open the link). A store listing needs a signed package (Meta's PWA tooling), a developer account, and passing Meta's review.
+
+## Credits
+
+three.js (MIT, `vendor/`); the Amiri Quran font, the `SurahNames` font, the golden frame pictures (`img/`) and `data/surahs.json` copied from the Global Quran reader; 360° room photographs from Poly Haven (CC0, https://polyhaven.com).

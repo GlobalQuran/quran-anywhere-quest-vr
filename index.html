@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Global Quran in VR</title>
+<meta name="description" content="The Global Quran reader as floating text in mixed reality (WebXR): works on Meta Quest, in a browser preview, and in a headset emulator.">
+<link rel="stylesheet" href="vr.css?v=3">
+</head>
+<body>
+<canvas id="gl" aria-label="The verse, floating in the room"></canvas>
+
+<header class="hud" id="hud">
+  <div class="row">
+    <strong class="brand">Global Quran <em>VR</em></strong>
+    <button id="bHide" type="button" class="small" aria-label="Hide the controls">Hide</button>
+    <label>Surah <select id="selS" aria-label="Surah"></select></label>
+    <label>Verse <input id="inA" type="number" min="1" value="1" aria-label="Verse number"></label>
+    <label>Translation <select id="selT" aria-label="Translation"><option value="en.sahih">English · Sahih International</option></select></label>
+    <label>Mode <select id="selM" aria-label="Mode"><option value="read">A tap turns the verse</option><option value="listen">A tap plays or pauses</option></select></label>
+    <label>View <select id="selV" aria-label="View"><option value="float">Floating words</option><option value="book">Book card</option></select></label>
+    <label>Arabic reciter <select id="selR" aria-label="Arabic reciter"><option value="ar.alafasy">Mishary Alafasy</option></select></label>
+    <label>Translation voice <select id="selTR" aria-label="Translation voice"><option value="">Off</option></select></label>
+    <label>Theme <select id="selPg" aria-label="Theme"><option value="day">Day</option><option value="night">Night</option></select></label>
+    <label>Controls <select id="selC" aria-label="When the controls show in a headset"><option value="look">When I look down</option><option value="always">Always</option></select></label>
+    <label>Font <select id="selF" aria-label="Arabic font"><option value="mushaf">Mushaf (Madani)</option><option value="amiri">Amiri Quran</option></select></label>
+  </div>
+  <div class="row">
+    <button id="bPrev" type="button" aria-label="Previous verse">⏮</button>
+    <button id="bPlay" type="button" class="gold" aria-label="Play">▶ Play</button>
+    <button id="bNext" type="button" aria-label="Next verse">⏭</button>
+    <label>Shade behind words <input id="rShade" type="range" min="0" max="100" value="55" aria-label="Shade behind the words"></label>
+    <label>Glow on the words <input id="rGlow" type="range" min="0" max="100" value="30" aria-label="Glow on the words"></label>
+    <label>Dim the room <input id="rDim" type="range" min="0" max="80" value="0" aria-label="Dim the room"></label>
+    <label class="chk"><input id="cTj" type="checkbox" checked> Tajweed colours</label>
+    <label class="chk"><input id="cAr" type="checkbox" checked> Arabic text</label>
+    <label class="chk"><input id="cTl" type="checkbox"> Transliteration</label>
+    <span class="grow"></span>
+    <button id="bAR" type="button" hidden>Enter mixed reality</button>
+    <button id="bVR" type="button" hidden>Enter VR</button>
+    <span id="xrNote" class="note"></span>
+  </div>
+</header>
+
+<button id="bShow" type="button" class="show" hidden>Controls</button>
+<p class="hint" id="hint">Drag to look around. Click the floating controls under the verse, or use the bar above.</p>
+<div class="toast" id="toast" hidden></div>
+<audio id="au" crossorigin="anonymous" preload="auto"></audio>
+<script type="module" src="vr.js?v=28"></script>
+</body>
+</html>

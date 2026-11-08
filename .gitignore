@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+*.pyc
+.idea*
+.obsidian
+.claude
+node_modules/
+CLAUDE.md
+graphify-out/
+.graphifyignore
+
+# testing-only 360° room photos (~11 MB, CC0 from Poly Haven) used by ?bg=photo:… to try the words against a real room; not part of the app
+rooms/
