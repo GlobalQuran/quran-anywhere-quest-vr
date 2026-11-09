@@ -6,6 +6,22 @@ rings of light that follow the voice. It is a plain web page (three.js, no build
 
 Same data and fonts as the website: the **Madani mushaf** (Quran.com page glyph font, with the tajweed colour version) and its glyph data from `cdn.globalquran.com`, translations from `api.globalquran.com`, recitation from `audio.globalquran.com`. The Arabic font menu also offers Amiri Quran (`?font=amiri`).
 
+<p align="center"><img src="docs/screenshots/book-night.jpg" alt="The book card at night: Ayat al-Kursi in mushaf script with tajweed colours, transliteration and the translation, inside the golden frame, with the control strip below" width="880"></p>
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/book-day.jpg" alt="Book card, day theme"><br><sub><b>Book card · day</b> · the reader's own page, in the room</sub></td>
+<td width="50%" align="center"><img src="docs/screenshots/floating.jpg" alt="Floating words with nothing behind them"><br><sub><b>Floating words</b> · nothing behind the verse (the strip has seven buttons, Share is the curved arrow)</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/support.jpg" alt="Settings, Support tab: a heart, Support the Quran Project, four optional amounts, then the verse about giving"><br><sub><b>Settings › Support</b> · what we ask first, then the verse (2:261)</sub></td>
+<td width="50%" align="center"><img src="docs/screenshots/share.jpg" alt="The Share card: the verse, a QR code and the globalquran.com link"><br><sub><b>Share</b> · scan the code with a phone, or copy the link</sub></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/screenshots/tucked.jpg" alt="The control strip tucked away after a few seconds, leaving a small chevron" width="640"><br><sub><b>Controls tuck away</b> · after 6 s idle the strip fades and a small chevron stays; tap it to bring the strip back</sub></td>
+</tr>
+</table>
+
 ## Run it
 
 ```bash
@@ -16,7 +32,7 @@ make start          # http://localhost:8791
 2. **Headset emulator:** install the *Immersive Web Emulator* browser extension (Meta), open the page, and the **Enter mixed reality / Enter VR** buttons appear. The emulator simulates a Quest and its controllers on your computer.
 3. **Meta Quest:** WebXR needs https (or localhost). Either put the folder on any https host, or with the headset on USB use `adb reverse tcp:8791 tcp:8791` and open `http://localhost:8791` in the Quest Browser. Then **Enter mixed reality**.
 
-URL options: `?s=2&a=255` (surah and verse), `?t=en.sahih` (translation id, `none` for Arabic only), `?view=book`, `?tl=1` (transliteration), `?rec=ar.alafasy|off`, `?trrec=auto|en.walk|off`, `?font=amiri`, `?glow=0..100`, `?shade=0..1`, `?dim=0..0.8`. Testing only: `?bg=photo:lythwood_lounge|passthrough|room|ripples|sky|aurora`.
+URL options: `?s=2&a=255` (surah and verse), `?t=en.sahih` (translation id, `none` for Arabic only), `?view=book`, `?tl=1` (transliteration), `?rec=ar.alafasy|off`, `?trrec=auto|en.walk|off`, `?font=amiri`, `?glow=0..100`, `?shade=0..1`, `?dim=0..0.8`. Testing only: `?autohide=0` (the strip never tucks), `?settings=1&tab=read|text|audio|look|support`, `?share=1` (opens the Share card), `?iap=demo` (pretends a store so the Support amounts can be tried; nothing is charged), `?bg=photo:lythwood_lounge|passthrough|room|ripples|sky|aurora`.
 
 ## Background
 
@@ -35,7 +51,7 @@ legibility the way a headset's passthrough would show it. Drag to look around in
 
 ## The control strip, the book card and the settings
 
-The strip you look down at has six buttons: **previous, play, next, what a tap does (a pointing hand with ripples; its small badge shows the result: a chevron = next verse, play/pause mark = plays or pauses), floating words / book card, settings** (the cog).
+The strip you look down at has seven buttons: **previous, play, next, what a tap does (a pointing hand with ripples; its small badge shows the result: a chevron = next verse, play/pause mark = plays or pauses), floating words / book card, share (the curved arrow), settings** (the cog).
 
 - **Floating words** (default): the verse floats with nothing behind it (no backdrop in VR, your own room in mixed reality): the reference between two gold rules, the Arabic, the translation in a book serif, and the verse settling in part by part. Glow and shade behind the words keep it readable.
 - **Book card** (`?view=book`): the reader's own page, drawn the same way: the paper with its spine shade and grain, the whole **golden frame** (the eight slices in `img/frame_*@4x.webp`, cut exactly as `app.css` cuts them; no ribbon), the **calligraphic surah title** between gold rules with diamond ends (the `SurahNames` font), the reference, the Arabic, transliteration and the translation in the book serif with the translator's name beneath. **Inside the frame it animates exactly like the reader's Listen view** (its default *Ripples* look): the breathing halo, the surah's name in calligraphy, rings of light spreading out, a lobed ring that follows the recitation's waveform, and drifting motes; slow when idle, fuller while it plays. Around the book: the reader's page background (a soft gradient with the faint lattice of overlapping circles) and a glow under the book. **Theme: Day or Night** (settings, `?theme=night`).
@@ -44,8 +60,23 @@ The strip you look down at has six buttons: **previous, play, next, what a tap d
 - **The reference is always written `AL-BAQARA · 2:240`**, between gold rules under the surah's calligraphic name, in gold, the same two lines on the floating words and on the book card (a deeper gold on the day page).
 - **What shows**: Arabic text, transliteration and the translation can each be turned off, but one must show. If you close settings with all three off, the Arabic text comes back on by itself; if any other one is on, the Arabic stays off.
 - **Defaults**: Arabic text, transliteration and the English (Saheeh International) translation are on, the Arabic reciter is Alafasy, and the translation voice is **Auto**, which follows the translation's language (English: Ibrahim Walk; choose Urdu and the Urdu voice is used). Tajweed's full colour key (all seventeen rules, as in the reader) is in Settings, Text, Colour key; there is no small key under the verse any more.
-- **Settings** (the cog, or `?settings=1`): a panel floats to the right of the verse (in the browser the view turns to it). Pinch or click. Four tabs, one kind of choice each: **Reading** (go to a surah or verse, and what a tap on the verse does), **Text** (show Arabic text and/or transliteration, the translation or none, the Arabic font, tajweed colours), **Audio** (Arabic reciter, translation voice) and **Display** (floating words / book card; on the book card day or night, on floating words the glow and the shade; the room dim in mixed reality). Lists (surahs, translations, reciters…) open as a page of their own with a Back button. Previous / play / next stay on the strip.
+- **Settings** (the cog, or `?settings=1`): a panel floats to the right of the verse (in the browser the view turns to it). Pinch or click. Five tabs, one kind of choice each: **Reading** (go to a surah or verse, and what a tap on the verse does), **Text** (show Arabic text and/or transliteration, the translation or none, the Arabic font, tajweed colours), **Audio** (Arabic reciter, translation voice) and **Display** (floating words / book card; on the book card day or night, on floating words the glow and the shade; the room dim in mixed reality; when the controls show, look down or always, and whether they tuck away when idle) and **Support** (see below). Lists (surahs, translations, reciters…) open as a page of their own with a Back button. Previous / play / next stay on the strip.
 - The web page's top bar has the same choices for testing in a browser; it is hidden once a headset session starts.
+
+## Controls that tuck away
+
+The control strip hides itself **6 seconds after your last touch on it** and leaves a small chevron where it was (Settings › Display › Auto-hide, on by default; `?autohide=0` for testing). A tap on the chevron, a press on any strip button, a squeeze, a long press or a key brings it back, and so does looking down again in the "Look down" mode. A plain tap on the verse does not (that tap turns the verse). Settings and Share keep the strip up while they are open.
+
+## Share
+
+The **curved arrow** on the strip (and the Share button in the browser bar) opens a card beside the verse: the reference and the translation, a **QR code** to point a phone at, the link `globalquran.com/2:255`, and **Copy link** (and **Share…** where the browser has a share sheet). The link is the web reader's own verse link with the translation, `https://globalquran.com/2:255?t=en.sahih&m=both`, so it opens the same verse on the website with its link preview. A headset cannot send a message, so the code is the way out of VR.
+
+## Support (optional contributions)
+
+The last tab in Settings. It asks first (a heart, **Support the Quran Project**, "Our Quran experience is completely free, and we hope to keep it that way. If you find it beneficial, you can optionally support its ongoing development and improvement."), then **$2.99 · $9.99 · $24.99 · $49.99**, then a verse about giving (2:261) below. Nothing is unlocked by giving; all features stay free.
+
+Payment is **Meta's own in-app purchase**: Meta Horizon takes the payment from the person's Meta account, shows the price for their country, and pays us; no payment form, card number or third-party service is in the app. In code it is the browser's Digital Goods API (`getDigitalGoodsService("https://quest.meta.com/billing")`, a `PaymentRequest` with the SKU, then `consume`), which Meta supports for WebXR apps installed from the Horizon Store. The four items are consumable add-ons with the SKUs `support_299`, `support_999`, `support_2499`, `support_4999` (created in the Meta Developer Dashboard › Add-ons, and the "In-app purchases" feature requested in Data Use Checkup). Outside the store (a browser, the emulator, a sideloaded build) there is no service, so the amounts show greyed with a note; `?iap=demo` fakes one for trying the screen.
+
 
 ## Turning verses and playing audio
 

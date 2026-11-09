@@ -33,10 +33,12 @@
     <button id="bPrev" type="button" aria-label="Previous verse">⏮</button>
     <button id="bPlay" type="button" class="gold" aria-label="Play">▶ Play</button>
     <button id="bNext" type="button" aria-label="Next verse">⏭</button>
+    <button id="bShare" type="button" aria-label="Share this verse">Share</button>
     <label>Shade behind words <input id="rShade" type="range" min="0" max="100" value="55" aria-label="Shade behind the words"></label>
     <label>Glow on the words <input id="rGlow" type="range" min="0" max="100" value="30" aria-label="Glow on the words"></label>
     <label>Dim the room <input id="rDim" type="range" min="0" max="80" value="0" aria-label="Dim the room"></label>
     <label class="chk"><input id="cTj" type="checkbox" checked> Tajweed colours</label>
+    <label class="chk"><input id="cAh" type="checkbox" checked> Hide controls when idle</label>
     <label class="chk"><input id="cAr" type="checkbox" checked> Arabic text</label>
     <label class="chk"><input id="cTl" type="checkbox"> Transliteration</label>
     <span class="grow"></span>
@@ -50,7 +52,7 @@
 <p class="hint" id="hint">Drag to look around. Click the floating controls under the verse, or use the bar above.</p>
 <div class="toast" id="toast" hidden></div>
 <audio id="au" crossorigin="anonymous" preload="auto"></audio>
-<script type="module" src="vr.js?v=28"></script>
+<script type="module" src="vr.js?v=29"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>

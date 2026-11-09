@@ -2,6 +2,7 @@
    Browser preview (drag to look around) -> Immersive Web Emulator -> Meta Quest Browser (mixed reality: the text floats in your real room).
    Text comes from the Global Quran API; each verse is laid out by the browser itself (so Arabic joins and tajweed colours stay correct), drawn to a texture, and hung in space. */
 import * as THREE from "./vendor/three.module.min.js";
+import qrcode from "./vendor/qrcode.mjs";   // MIT, for the Share card
 
 const $ = s => document.querySelector(s);
 const API = "https://api.globalquran.com", AUDIO = "https://audio.globalquran.com", ASSETS = "https://cdn.globalquran.com";   // ASSETS: the Mushaf page fonts and glyph data
@@ -15,7 +16,7 @@ const TJ_RULES = [["n", "Natural madd · 2"], ["p", "Permissible madd · 2/4/6"]
 const TJ_KEYCOL = { h: "h", s: "h", l: "h", n: "n", p: "p", m: "m", o: "m", q: "q", c: "c", f: "c", w: "c", i: "c", g: "c", a: "w", u: "w", d: "w", b: "w" };   // which colour each rule is drawn in (the reader's legend)
 /* the words' own halo: a warm light glow around the letters (Glow slider, 0 = off) over a thin dark edge, so they stand out from a bright room or a dark one */
 const glowCss = () => { const g = S.glow; return `text-shadow:${g > 0 ? `0 0 ${Math.round(6 + 12 * g)}px rgba(255,248,225,${(.95 * g).toFixed(2)}),0 0 ${Math.round(18 + 30 * g)}px rgba(255,222,140,${(.75 * g).toFixed(2)}),` : ""}0 0 ${Math.round(16 * (1 - .7 * g))}px rgba(0,0,0,${(.6 * (1 - .6 * g)).toFixed(2)}),0 0 3px rgba(0,0,0,.75)`; };
-const S = { s: 1, a: 1, tr: "en.sahih", bg: "dark", page: "day", bgTest: false, dim: 0, shade: .55, glow: .3, tlit: true, ar: true, trRec: "auto", mode: "read", view: "float", settings: false, recs: [], ctl: "look", font: "mushaf", tj: true, playing: false, reciter: "ar.alafasy", xr: "", surahs: [], trs: [] };
+const S = { s: 1, a: 1, tr: "en.sahih", bg: "dark", page: "day", bgTest: false, dim: 0, shade: .55, glow: .3, tlit: true, ar: true, trRec: "auto", mode: "read", view: "float", settings: false, share: false, autohide: true, wakeAt: 0, cur: null, recs: [], ctl: "look", font: "mushaf", tj: true, playing: false, reciter: "ar.alafasy", xr: "", surahs: [], trs: [] };
 let tok = 0;
 
 /* ---------- small helpers ---------- */
@@ -222,6 +223,7 @@ async function show(quiet) {
   if (my !== tok) return;
   const ar = q ? q.filter(w => !w[5]).map(w => w[1]).join(" ") : d["quran-uthmani"][i] || "", tjv = q ? "" : d["quran-tajweed"][i] || ar, tr = S.tr ? ((d[S.tr] || [])[i] || "") : "", len = ar.length;
   const tl = S.tlit && qw ? qw.filter(w => !w[5]).map(w => w[3] || "").join(" ") : "";   // the Latin letters of each word, from the same glyph data
+  S.cur = { s: S.s, a: S.a, ar, tr }; if (S.share) shDraw();   // what the Share card is about
   const gp = book ? 0 : Math.round(36 * S.glow);   // room for the halo inside each picture
   const fs = len <= 40 ? 150 : len <= 90 ? 120 : len <= 200 ? 92 : len <= 400 ? 70 : 56;
   const rtl = RTL.has((S.trs.find(t => t.id === S.tr) || {}).lang);
@@ -421,12 +423,21 @@ const stripCv = document.createElement("canvas"); stripCv.width = 1500; stripCv.
 const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5 * 260 / 1500), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(stripCv), transparent: true, depthWrite: false, toneMapped: false })); strip.renderOrder = 8;
 strip.position.set(0, 1.0, 1.0); strip.rotation.x = -.5; strip.scale.setScalar(.8); verse.add(strip);
 strip.add(P.key);
-const BTN = ["prev", "play", "next", "mode", "view", "gear"];   // previous, play, next, Listen / Read, floating words / book card, settings
+const BTN = ["prev", "play", "next", "mode", "view", "share", "gear"];   // previous, play, next, Listen / Read, floating words / book card, share, settings
+/* The strip tucks away after IDLE ms without a touch on it (Settings > Display > Hide the controls when idle, on by default) and leaves a small chevron where it was; a tap on the
+   chevron, a press on a button, a key, a squeeze or a long press brings it back, and so does looking down again (in "look down" mode). A plain tap on the verse does not (it turns the verse).
+   Open Settings or Share keep it up. */
+const IDLE = 6000, wake = () => { S.wakeAt = performance.now(); };
+const hCv = document.createElement("canvas"); hCv.width = 320; hCv.height = 110;
+{ const x = hCv.getContext("2d"); x.fillStyle = "rgba(30,28,25,.78)"; x.beginPath(); x.roundRect(6, 6, 308, 98, 49); x.fill(); x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 4; x.stroke();
+  x.strokeStyle = "#d5b75b"; x.lineWidth = 9; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); x.moveTo(125, 68); x.lineTo(160, 40); x.lineTo(195, 68); x.stroke(); }
+const handle = new THREE.Mesh(new THREE.PlaneGeometry(.26, .26 * 110 / 320), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hCv), transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }));
+handle.renderOrder = 8; handle.position.set(0, 1.0, 1.0); handle.rotation.x = -.5; handle.visible = false; verse.add(handle); handle.material.map.colorSpace = THREE.SRGBColorSpace;
 function draw() {
   const x = stripCv.getContext("2d"), W = 1500, H = 260; x.clearRect(0, 0, W, H);
   x.fillStyle = "rgba(30,28,25,.78)"; x.beginPath(); x.roundRect(8, 8, W - 16, H - 16, 120); x.fill(); x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 4; x.stroke();
   BTN.forEach((b, i) => {
-    const cx = (i + .5) * W / 6, cy = H / 2, r = 66, on = b === "play" || (b === "view" && S.view === "book") || (b === "gear" && S.settings);
+    const cx = (i + .5) * W / BTN.length, cy = H / 2, r = 66, on = b === "play" || (b === "view" && S.view === "book") || (b === "share" && S.share) || (b === "gear" && S.settings);
     x.fillStyle = b === "play" ? "#d5b75b" : "rgba(255,255,255,.14)"; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); if (on && b !== "play") { x.strokeStyle = "#d5b75b"; x.lineWidth = 6; x.stroke(); }
     x.fillStyle = b === "play" ? "#26200f" : "#f1ece0"; x.strokeStyle = x.fillStyle; x.lineWidth = 8; x.lineCap = "round"; x.lineJoin = "round";
     if (b === "prev" || b === "next") { const d = b === "prev" ? -1 : 1; x.beginPath(); x.moveTo(cx - d * 22, cy - 30); x.lineTo(cx + d * 22, cy); x.lineTo(cx - d * 22, cy + 30); x.closePath(); x.fill(); x.fillRect(cx + d * 30 - 5, cy - 30, 10, 60); }
@@ -445,6 +456,7 @@ function draw() {
       if (S.view === "book") { x.beginPath(); x.roundRect(cx - 38, cy - 30, 76, 60, 10); x.stroke(); x.lineWidth = 6; [-12, 2, 16].forEach(dy => { x.beginPath(); x.moveTo(cx - 22, cy + dy); x.lineTo(cx + 22, cy + dy); x.stroke(); }); }
       else { x.setLineDash([11, 9]); x.beginPath(); x.roundRect(cx - 38, cy - 30, 76, 60, 10); x.stroke(); x.setLineDash([]); x.fillRect(cx - 18, cy - 4, 36, 8); }
     }
+    if (b === "share") { x.save(); x.translate(cx - 38, cy - 38); x.scale(3.2, 3.2); x.lineWidth = 2.4; x.stroke(new Path2D("M20.5 11.5L13.5 5v3.5C8 9 4.8 12.4 3.8 18.8c2.6-3.3 5.8-4.6 9.7-4.6v3.5z")); x.restore(); }   // the reader's curved Share arrow
     if (b === "gear") { x.beginPath(); x.arc(cx, cy, 17, 0, 7); x.stroke(); x.lineWidth = 11; for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; x.beginPath(); x.moveTo(cx + Math.cos(t) * 27, cy + Math.sin(t) * 27); x.lineTo(cx + Math.cos(t) * 38, cy + Math.sin(t) * 38); x.stroke(); } }
   });
   strip.material.map.needsUpdate = true;
@@ -458,8 +470,10 @@ function setMode(m) {
 function tapVerse() { if (S.mode === "listen") toggle(); else step(1); }   // by default a tap is the next verse; play / pause is on the strip (the mode button can make a tap play / pause)
 function tapAnywhere() { if (S.mode === "listen") toggle(); else step(1); }
 function press(b) {
+  wake();
   if (b === "prev") step(-1); else if (b === "next") step(1); else if (b === "play") toggle();   else if (b === "mode") setMode(MODES[(MODES.findIndex(x => x[0] === S.mode) + 1) % MODES.length][0]);
   else if (b === "view") setView(S.view === "float" ? "book" : "float");
+  else if (b === "share") toggleShare();
   else if (b === "gear") toggleSettings();
 }
 /* ---------- the settings panel: floats to the right of the verse (open it with the cog on the strip); pinch or click its buttons ----------
@@ -472,12 +486,12 @@ const langName = c => { try { return new Intl.DisplayNames(["en"], { type: "lang
 const trName = () => { const t = S.trs.find(x => x.id === S.tr); return S.tr ? (t ? `${langName(t.lang)} · ${t.name}` : S.tr) : "None"; };
 function syncAll() {
   syncHud(); const set = (id, v) => { const e = $(id); if (e) e.value = v; };
-  set("#selT", S.tr); set("#selF", S.font); set("#selV", S.view); set("#selR", S.reciter); set("#selPg", S.page); set("#selTR", S.trRec); $("#cTl").checked = S.tlit; $("#cAr").checked = S.ar; set("#selM", S.mode); set("#selC", S.ctl);
+  set("#selT", S.tr); set("#selF", S.font); set("#selV", S.view); set("#selR", S.reciter); set("#selPg", S.page); set("#selTR", S.trRec); $("#cTl").checked = S.tlit; $("#cAr").checked = S.ar; $("#cAh").checked = S.autohide; set("#selM", S.mode); set("#selC", S.ctl);
   set("#rGlow", Math.round(S.glow * 100)); set("#rShade", Math.round(S.shade * 100)); set("#rDim", Math.round(S.dim * 100)); $("#cTj").checked = S.tj;
 }
 function setView(v) { S.view = v; autoBg(); setShade(S.shade); syncAll(); draw(); if (S.settings) spDraw(); show(); toast(v === "book" ? "Book card" : "Floating words"); }
 function toggleSettings(on = !S.settings) {
-  S.settings = on; sp.visible = on; draw();
+  S.settings = on; sp.visible = on; if (on && S.share) toggleShare(false); wake(); draw();
   if (!on) { if (!S.ar && !S.tr && !S.tlit) { S.ar = true; syncAll(); show(); } return; }   // closed with nothing chosen to show: the Arabic comes back
   SPS.page = "main"; spDraw();
   if (!renderer.xr.isPresenting) { yaw = -.5; pitch = 0; }   // in the browser, turn to face it
@@ -520,8 +534,8 @@ function spDraw() {
     txt(`${SPS.pg + 1} of ${pages}`, SW / 2, SH - 74, "500 30px " + SANS, "#cfc8b6", "center"); return;
   }
   txt("Settings", 60, 60, "700 44px " + SANS, "#d5b75b"); btn(SW - 230, 24, 190, 70, "Close", () => toggleSettings(false));
-  const TABS = [["read", "Reading"], ["text", "Text"], ["audio", "Audio"], ["look", "Display"]], tw = (SW - 80 - 3 * 14) / 4;   // four tabs: each holds one kind of choice
-  TABS.forEach(([k, l], i) => btn(40 + i * (tw + 14), 112, tw, 76, l, () => { SPS.tab = k; spDraw(); }, { on: SPS.tab === k, font: "600 32px " + SANS }));
+  const TABS = [["read", "Reading"], ["text", "Text"], ["audio", "Audio"], ["look", "Display"], ["support", "Support"]], tw = (SW - 80 - 4 * 14) / 5;   // five tabs: each holds one kind of choice
+  TABS.forEach(([k, l], i) => btn(40 + i * (tw + 14), 112, tw, 76, l, () => { SPS.tab = k; if (k === "support") iapLoad(); spDraw(); }, { on: SPS.tab === k, font: "600 29px " + SANS }));
   const LB = "500 29px " + SANS; let Y = 230; const BH = 84, PITCH = 118;
   const head = s => { Y += 14; txt(s.toUpperCase(), 60, Y + 14, "600 24px " + SANS, "#d5b75b"); const w = x.measureText(s.toUpperCase()).width; x.fillStyle = "rgba(213,183,91,.3)"; x.fillRect(60 + w + 24, Y + 13, SW - 120 - w - 24, 2); Y += 58; };
   const row = lab => { const y = Y; if (lab) txt(lab, 60, y + BH / 2 + 2, LB, "#cfc8b6"); Y += PITCH; return y; };
@@ -553,23 +567,103 @@ function spDraw() {
     drill("Arabic reciter", recName(S.reciter), "rec");
     drill("Translation voice", recName(S.trRec), "trrec");
     hint("Each verse plays the Arabic first, then the translation voice.");
+  } else if (SPS.tab === "support") {   // what we are asking first (a heart, a title, two quiet lines, four amounts), then a verse about giving below it
+    const cx = SW / 2, wrap = (s, font, maxw) => { x.font = font; const out = []; let line = ""; for (const w of String(s).split(" ")) { const t = line ? line + " " + w : w; if (line && x.measureText(t).width > maxw) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; };
+    x.fillStyle = "#d5b75b"; x.save(); x.translate(cx, 262); x.scale(1.05, 1.05); x.beginPath(); x.moveTo(0, 28); x.bezierCurveTo(-62, -8, -38, -54, 0, -22); x.bezierCurveTo(38, -54, 62, -8, 0, 28); x.fill(); x.restore();
+    txt("Support the Quran Project", cx, 328, "700 44px " + SANS, "#f1ece0", "center");
+    let y = 378; const para = (s, col, font, lh) => { wrap(s, font, 1130).forEach(l => { txt(l, cx, y, font, col, "center"); y += lh; }); };
+    para("Our Quran experience is completely free, and we hope to keep it that way.", "#9a9484", "400 26px " + SANS, 36); y += 4;
+    para("If you find it beneficial, you can optionally support its ongoing development and improvement.", "#f1ece0", "400 26px " + SANS, 36); y += 14;
+    const gw = (SW - 80 - 3 * 16) / 4, ready = IAP.state === "ready" && !IAP.busy;
+    IAP.skus.forEach((sku, i) => btn(40 + i * (gw + 16), y, gw, 96, IAP.price(i), () => iapBuy(sku), { on: ready, font: "700 40px " + SANS })); y += 96 + 34;
+    const note = IAP.busy ? "Waiting for Meta Horizon…" : IAP.msg || (IAP.state === "loading" ? "Checking the store…" : IAP.state === "none" ? "Contributions open when Global Quran VR is installed from the Meta Horizon Store." : "");
+    if (note) txt(note, cx, y, "500 27px " + SANS, IAP.msg && !IAP.busy ? "#f6e3a6" : "#9a9484", "center", 1150); y += 40;
+    para("Your contribution is entirely optional. All features remain free whether or not you contribute.", "#9a9484", "400 24px " + SANS, 32); y += 12;
+    x.fillStyle = "rgba(213,183,91,.3)"; x.fillRect(60, y, SW - 120, 2); y += 44;
+    const vf = `italic 29px ${SERIF}`; wrap("The example of those who spend their wealth in the way of Allah is like a seed [of grain] which grows seven spikes; in each spike is a hundred grains. And Allah multiplies [His reward] for whom He wills.", vf, 1080).forEach(l => { txt(l, cx, y, vf, "#e9e2cf", "center"); y += 41; });
+    txt("AL-BAQARA · 2:261", cx, y + 14, "600 22px " + SANS, "#d5b75b", "center");
   } else {
     head("Page");
     seg(row("View"), [["Floating words", S.view !== "book", () => setView("float")], ["Book card", S.view === "book", () => setView("book")]]);
     if (S.view === "book") seg(row("Theme"), [["Day", S.page !== "night", () => setPage("day")], ["Night", S.page === "night", () => setPage("night")]]);
     else { head("Light"); slider("Glow", S.glow, v => { S.glow = v; syncAll(); spDraw(); clearTimeout(glowT); glowT = setTimeout(() => show(true), 220); }); slider("Shade", S.shade, v => { setShade(v); syncAll(); spDraw(); }); }
     if (S.bg === "passthrough") slider("Dim the room", S.dim / .8, v => { setDim(v * .8); syncAll(); spDraw(); });
+    seg(row("Controls"), [["Look down", S.ctl === "look", () => { S.ctl = "look"; syncAll(); spDraw(); }], ["Always", S.ctl === "always", () => { S.ctl = "always"; syncAll(); spDraw(); }]]);
+    seg(row("Auto-hide"), [["After 6 s idle", S.autohide, () => { S.autohide = true; wake(); syncAll(); spDraw(); }], ["Never", !S.autohide, () => { S.autohide = false; syncAll(); spDraw(); }]]);
   }
   sp.material.map.needsUpdate = true;
 }
 const SP_PAGE = pk => SPS.pg * pk.cols * pk.rows;
 function spTap(px, py) { for (let k = HIT.length - 1; k >= 0; k--) { const h = HIT[k]; if (px >= h.X && px <= h.X + h.W && py >= h.Y && py <= h.Y + h.H) { h.fn(px, py); sp.material.map.needsUpdate = true; return; } } }
 
+/* ---------- optional contributions: Meta's in-app purchase, through the browser's Digital Goods API (WebXR apps installed from the Horizon Store) ----------
+   Four consumable add-ons (SKUs below, created in the Developer Dashboard); nothing is unlocked by giving. The payment, the price in each country and the payout are Meta's.
+   Outside the store (a browser, the emulator, a sideloaded build) the service is missing: the amounts show greyed with a note. ?iap=demo pretends a store (for testing the screen only). */
+const IAP = { skus: ["support_299", "support_999", "support_2499", "support_4999"], fallback: ["$2.99", "$9.99", "$24.99", "$49.99"], url: "https://quest.meta.com/billing", state: "idle", svc: null, items: {}, busy: false, msg: "", demo: false,
+  price(i) { const d = IAP.items[IAP.skus[i]]; if (d && d.price) { try { return new Intl.NumberFormat("en", { style: "currency", currency: d.price.currency }).format(+d.price.value); } catch (e) {} } return IAP.fallback[i]; } };
+async function iapLoad() {
+  if (IAP.state !== "idle") return; IAP.state = "loading";
+  try {
+    if (IAP.demo) { IAP.svc = { consume: async () => {}, listPurchases: async () => [] }; IAP.skus.forEach((k, i) => { IAP.items[k] = { itemId: k, price: { currency: "USD", value: IAP.fallback[i].slice(1) } }; }); }
+    else { if (!("getDigitalGoodsService" in window)) throw new Error("no store"); IAP.svc = await window.getDigitalGoodsService(IAP.url); for (const d of await IAP.svc.getDetails(IAP.skus)) IAP.items[d.itemId] = d; }
+    IAP.state = Object.keys(IAP.items).length ? "ready" : "none";
+    try { for (const p of await IAP.svc.listPurchases()) if (p.purchaseToken && IAP.svc.consume) await IAP.svc.consume(p.purchaseToken); } catch (e) {}   // a gift whose consume failed last time must not block the next one
+  } catch (e) { IAP.state = "none"; }
+  if (S.settings && SPS.tab === "support") spDraw();
+}
+async function iapBuy(sku) {
+  if (IAP.busy) return; if (IAP.state !== "ready") { toast(IAP.state === "loading" ? "Checking the store…" : "Contributions open when the app is installed from the Meta Horizon Store"); return; }
+  IAP.busy = true; IAP.msg = ""; spDraw();
+  try {
+    if (IAP.demo) await new Promise(r => setTimeout(r, 700));
+    else {
+      const res = await new PaymentRequest([{ supportedMethods: IAP.url, data: { sku } }], { total: { label: "Total", amount: { currency: "USD", value: "0" } } }).show();   // the amounts here are not used by Meta
+      const token = res.details && res.details.purchaseToken; await res.complete("success");   // always complete, or Chromium can hold input until it times out
+      if (token && IAP.svc.consume) { try { await IAP.svc.consume(token); } catch (e) {} }
+    }
+    IAP.msg = "Thank you. May Allah reward you.";
+  } catch (e) { IAP.msg = e && e.name === "AbortError" ? "" : "That didn't go through. Nothing was charged."; }
+  IAP.busy = false; if (S.settings && SPS.tab === "support") spDraw();
+}
+/* ---------- Share: a card beside the verse with a QR code to point a phone at (a headset cannot send a message), the link, and Copy link / Share where the browser offers them ----------
+   The link is the reader's own verse link on globalquran.com, with the translation: https://globalquran.com/2:255?t=en.sahih&m=both */
+const SHW = 1100, SHH = 860, shCv = document.createElement("canvas"); shCv.width = SHW; shCv.height = SHH; let SHIT = [];
+const shp = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1 * SHH / SHW), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCv), transparent: true, depthWrite: false, toneMapped: false }));
+shp.renderOrder = 9; shp.position.set(1.4, 1.25, 1.1); shp.rotation.y = -.72; shp.visible = false; verse.add(shp); shp.material.map.colorSpace = THREE.SRGBColorSpace;
+const shareLink = () => "https://globalquran.com/" + S.s + ":" + S.a + "?" + (S.tr ? "t=" + encodeURIComponent(S.tr) + "&" : "") + "m=both";
+const shareText = () => { const c = S.cur || {}; return [c.ar, c.tr, `— ${meta(S.s).en} ${S.s}:${S.a}`].filter(Boolean).join("\n"); };
+function toggleShare(on = !S.share) {
+  S.share = on; shp.visible = on; if (on && S.settings) toggleSettings(false); wake(); draw();
+  if (on) { shDraw(); if (!renderer.xr.isPresenting) { yaw = -.5; pitch = 0; } }
+}
+function shDraw() {
+  const x = shCv.getContext("2d"); SHIT = []; x.clearRect(0, 0, SHW, SHH); x.textBaseline = "middle"; const SANS = "system-ui, sans-serif";
+  x.fillStyle = "rgba(28,26,23,.92)"; x.beginPath(); x.roundRect(8, 8, SHW - 16, SHH - 16, 56); x.fill(); x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 4; x.stroke();
+  const txt = (s, X, Y, font, col, al = "left") => { x.font = font; x.fillStyle = col; x.textAlign = al; x.fillText(s, X, Y); };
+  const btn = (X, Y, W, H, label, fn) => { x.fillStyle = "rgba(255,255,255,.12)"; x.beginPath(); x.roundRect(X, Y, W, H, Math.min(30, H / 2.4)); x.fill(); txt(label, X + W / 2, Y + H / 2 + 2, "500 31px " + SANS, "#f1ece0", "center"); SHIT.push({ X, Y, W, H, fn }); };
+  txt("Share this verse", 60, 62, "700 44px " + SANS, "#d5b75b"); btn(SHW - 230, 28, 190, 70, "Close", () => toggleShare(false));
+  txt(`${meta(S.s).en.toUpperCase()} · ${S.s}:${S.a}`, 60, 150, "600 28px " + SANS, "#d5b75b");
+  const c = S.cur || {}, tr = c.s === S.s && c.a === S.a ? c.tr || "" : "", sf = `italic 30px ${SERIF}`; x.font = sf; x.fillStyle = "#e9e2cf"; x.textAlign = "left";
+  const lines = []; { let line = ""; for (const w of tr.split(" ")) { const t = line ? line + " " + w : w; if (line && x.measureText(t).width > 500) { lines.push(line); line = w; } else line = t; } if (line) lines.push(line); }
+  const show = lines.slice(0, 7); if (lines.length > 7) show[6] = show[6].replace(/[ ,.;:]*$/, "") + " …"; show.forEach((l, i) => x.fillText(l, 60, 205 + i * 42));
+  const url = shareLink(), q = qrcode(0, "M"); q.addData(url); q.make(); const n = q.getModuleCount(), QX = 590, QY = 150, QS = 430, cell = QS / (n + 8);   // 4 modules of quiet zone each side
+  x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect(QX, QY, QS, QS, 28); x.fill(); x.fillStyle = "#15110a";
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) { const px = Math.floor(QX + (k + 4) * cell), py = Math.floor(QY + (r + 4) * cell); x.fillRect(px, py, Math.ceil(cell), Math.ceil(cell)); }
+  txt("Scan with your phone", QX + QS / 2, QY + QS + 48, "600 30px " + SANS, "#f1ece0", "center"); txt(url.replace("https://", "").replace(/\?.*$/, ""), QX + QS / 2, QY + QS + 92, "500 28px " + SANS, "#d5b75b", "center");
+  const canShare = !!navigator.share, by = SHH - (canShare ? 250 : 160);
+  btn(60, by, 500, 84, "Copy link", async () => { try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (e) { toast("Scan the code with your phone"); } });
+  if (canShare) btn(60, by + 104, 500, 84, "Share…", async () => { try { await navigator.share({ title: `${meta(S.s).en} ${S.s}:${S.a}`, text: shareText(), url }); } catch (e) {} });
+  shp.material.map.needsUpdate = true;
+}
+function shTap(px, py) { for (let k = SHIT.length - 1; k >= 0; k--) { const h = SHIT[k]; if (px >= h.X && px <= h.X + h.W && py >= h.Y && py <= h.Y + h.H) { h.fn(px, py); shp.material.map.needsUpdate = true; return; } } }
+
 const ray = new THREE.Raycaster();
 function pick(origin, dir) {
   ray.set(origin, dir);
-  if (strip.material.opacity >= .4) { const h = ray.intersectObject(strip)[0]; if (h && h.uv && h.uv.y >= .1 && h.uv.y <= .9) { press(BTN[Math.min(5, Math.floor(h.uv.x * 6))]); return true; } }
-  if (S.settings && sp.visible) { const h = ray.intersectObject(sp)[0]; if (h && h.uv) { spTap(h.uv.x * SW, (1 - h.uv.y) * SH); return true; } }
+  if (handle.material.opacity >= .4) { const h = ray.intersectObject(handle)[0]; if (h) { wake(); return true; } }   // the chevron brings the strip back
+  if (strip.material.opacity >= .4) { const h = ray.intersectObject(strip)[0]; if (h && h.uv && h.uv.y >= .1 && h.uv.y <= .9) { press(BTN[Math.min(BTN.length - 1, Math.floor(h.uv.x * BTN.length))]); return true; } }
+  if (S.share && shp.visible) { const h = ray.intersectObject(shp)[0]; if (h && h.uv) { wake(); shTap(h.uv.x * SHW, (1 - h.uv.y) * SHH); return true; } }
+  if (S.settings && sp.visible) { const h = ray.intersectObject(sp)[0]; if (h && h.uv) { wake(); spTap(h.uv.x * SW, (1 - h.uv.y) * SH); return true; } }
   const v = ray.intersectObjects([P.ar, P.tr, P.ref, P.card].filter(m => m.visible))[0]; if (v && v.uv) { tapVerse(); return true; }
   return false;
 }
@@ -616,7 +710,7 @@ for (let i = 0; i < 2; i++) {
     if (c.userData.fired) { c.userData.fired = false; return; }   // that was a hold, not a tap
     const o = new THREE.Vector3(), d = new THREE.Vector3(0, 0, -1); c.getWorldPosition(o); d.transformDirection(c.matrixWorld); if (!pick(o, d)) tapAnywhere();
   });
-  c.addEventListener("squeeze", () => recentre());
+  c.addEventListener("squeeze", () => { recentre(); wake(); });
 }
 
 /* ---------- the page controls ---------- */
@@ -629,7 +723,9 @@ function buildHud() {
   $("#selS").onchange = e => go(+e.target.value, 1); $("#inA").onchange = e => go(S.s, +e.target.value || 1);
   $("#selT").onchange = e => { S.tr = e.target.value; show(); if (S.settings) spDraw(); }; $("#selF").onchange = e => { S.font = e.target.value; show(); };
   $("#bHide").onclick = () => { $("#hud").classList.add("min"); $("#bShow").hidden = false; }; $("#bShow").onclick = () => { $("#hud").classList.remove("min"); $("#bShow").hidden = true; };
+  $("#bShare").onclick = () => toggleShare(); $("#cAh").onchange = e => { S.autohide = e.target.checked; wake(); draw(); if (S.settings) spDraw(); };
   $("#bPrev").onclick = () => step(-1); $("#bNext").onclick = () => step(1); $("#bPlay").onclick = toggle; $("#cTj").onchange = e => { S.tj = e.target.checked; draw(); show(); if (S.settings) spDraw(); };
+  window.addEventListener("keydown", () => wake());
   window.addEventListener("keydown", e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1); else if (e.key === " ") { e.preventDefault(); toggle(); } });
   for (const ev of ["play", "pause", "ended"]) au.addEventListener(ev, () => { $("#bPlay").textContent = au.paused ? "▶ Play" : "⏸ Pause"; });
 }
@@ -662,8 +758,9 @@ function flickDetect(key, px, py, pz, t) {
   flkAt = t; h.length = 0; return vx > 0 ? 1 : -1;
 }
 function holdCheck(now) {   // a pinch (or trigger) held for HOLD ms turns the recitation on or off
-  for (const i of [0, 1]) { const c = renderer.xr.getController(i); if (c.userData.down && !c.userData.fired && now - c.userData.down > HOLD) { c.userData.fired = true; toggle(); toast(S.playing ? "Recitation on" : "Recitation off"); } }
+  for (const i of [0, 1]) { const c = renderer.xr.getController(i); if (c.userData.down && !c.userData.fired && now - c.userData.down > HOLD) { c.userData.fired = true; wake(); toggle(); toast(S.playing ? "Recitation on" : "Recitation off"); } }
 }
+let wasDown = false;
 const jp = new THREE.Vector3(), jsc = new THREE.Vector3(), jq = new THREE.Quaternion();
 renderer.setAnimationLoop((t, frame) => {
   if (place && renderer.xr.isPresenting) { const c = renderer.xr.getCamera(); c.getWorldPosition(tmp); if (tmp.lengthSq() > 0) { recentre(); place = false; } }
@@ -691,7 +788,9 @@ renderer.setAnimationLoop((t, frame) => {
   }
   bar.visible = S.playing && (P.ref.visible || P.card.visible); if (bar.visible) { const w = BAR.w * p; bar.scale.set(Math.max(.001, w), .012, 1); bar.position.x = BAR.w / 2 - w / 2; }
   const cam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; cam.getWorldDirection(tmp2);
-  const want = renderer.xr.isPresenting && S.ctl === "look" ? (tmp2.y < -.35 ? 1 : 0) : 1; strip.material.opacity += (want - strip.material.opacity) * .15; strip.visible = strip.material.opacity > .02;
+  const lookDown = tmp2.y < -.35, base = renderer.xr.isPresenting && S.ctl === "look" ? (lookDown ? 1 : 0) : 1; if (lookDown && !wasDown && renderer.xr.isPresenting && S.ctl === "look") wake(); wasDown = lookDown;   // looking down is what brings it back in "look down" mode
+  const awake = !S.autohide || S.settings || S.share || performance.now() - S.wakeAt < IDLE, want = base && awake ? 1 : 0, wantH = base && !awake ? 1 : 0;   // idle: the strip tucks away, a chevron stays
+  strip.material.opacity += (want - strip.material.opacity) * .15; strip.visible = strip.material.opacity > .02; handle.material.opacity += (wantH - handle.material.opacity) * .15; handle.visible = handle.material.opacity > .02;
   { const now = performance.now(); for (const k of FADE) { const m = P[k]; if (!m.visible || m.userData.t0 === undefined) continue; const o = m.userData.out === undefined ? 0 : Math.max(0, Math.min(1, (now - m.userData.out) / 320));
       if (m.userData.rvMat && m.material === m.userData.rvMat) { m.material.uniforms.uT.value = now - m.userData.t0; m.material.uniforms.uOut.value = o; } else { const f = Math.max(0, Math.min(1, (now - m.userData.t0) / 520)); m.material.opacity = (1 - Math.pow(1 - f, 3)) * (1 - o); } }
     P.mark.material.opacity = P.mark.visible ? .1 + amp * .07 : 0; if (P.stage.visible && ST.cv) stageTick(now); }   // the verse settles in; the surah's name breathes with the voice
@@ -706,6 +805,7 @@ renderer.setAnimationLoop((t, frame) => {
   buildHud(); loadTrList(); loadRecs(); if (qs.get("theme") === "night" || qs.get("page") === "night") { S.page = "night"; BACK.page.g.userData.paint(true); BACK.page.bg = 0x141e20; } if (qs.get("bg")) { S.bgTest = true; setBg(qs.get("bg")); } else autoBg(); if (["listen", "read"].includes(qs.get("mode"))) { S.mode = qs.get("mode"); $("#selM").value = S.mode; draw(); } if (qs.get("ctl") === "always") { S.ctl = "always"; $("#selC").value = "always"; }
   if (qs.get("glow") != null) { S.glow = Math.min(1, Math.max(0, +qs.get("glow") || 0)); $("#rGlow").value = Math.round(S.glow * 100); }
   if (qs.get("shade") != null) { setShade(Math.min(1, Math.max(0, +qs.get("shade") || 0))); $("#rShade").value = Math.round(S.shade * 100); }
-  if (qs.get("dim")) { setDim(Math.min(.8, +qs.get("dim") || 0)); $("#rDim").value = Math.round(S.dim * 100); } setupXR(); syncAll(); draw(); await show(); if (qs.get("settings")) toggleSettings(true);
-  window.__vr = { S, press, go, setBg, recentre, BACK, verse, scene, camera, strip, flickDetect, FLICK, toggle, holdCheck, toggleSettings, spTap, setView, sp, P, voices };   // for testing from the console
+  if (qs.get("dim")) { setDim(Math.min(.8, +qs.get("dim") || 0)); $("#rDim").value = Math.round(S.dim * 100); } if (qs.get("autohide") === "0") S.autohide = false; if (qs.get("iap") === "demo") IAP.demo = true; wake();
+  setupXR(); syncAll(); draw(); await show(); if (qs.get("settings")) { if (qs.get("tab")) SPS.tab = qs.get("tab"); toggleSettings(true); if (SPS.tab === "support") iapLoad(); } if (qs.get("share")) toggleShare(true);
+  window.__vr = { S, press, go, setBg, recentre, BACK, verse, scene, camera, strip, flickDetect, FLICK, toggle, holdCheck, toggleSettings, spTap, setView, sp, P, voices, IAP, iapLoad, iapBuy, toggleShare, shDraw, shTap, shareLink, wake, handle, SPS, spDraw, IDLE, shp, look: (y, p) => { yaw = y; pitch = p; }, pick };   // for testing from the console
 })();
