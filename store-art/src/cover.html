@@ -2,23 +2,23 @@
 <html><head><meta charset="utf-8"><title>Store cover art</title>
 <style>
 @font-face { font-family: "AQ"; src: url(../../fonts/AmiriQuran-Regular.ttf); }
-:root { --gold: #d5b75b; --ink: #f6f0e1; }
+:root { --gold: #a8842a; --gold-s: rgba(168,132,42,.22); --ink: #26302f; --mute: #4c5857; }   /* the reader's day look: grey-white paper, deep teal ink, darker gold */
 * { box-sizing: border-box; margin: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #0f1618; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #f4f4f1; }
 .bg { position: fixed; inset: 0; background:
-    radial-gradient(48% 70% at 50% 50%, rgba(213,183,91,.16), rgba(213,183,91,0) 70%),
-    repeating-radial-gradient(circle at 50% 50%, rgba(213,183,91,.13) 0 2px, rgba(213,183,91,0) 2px calc(var(--u) * 9)),
-    radial-gradient(120% 140% at 50% 40%, #27393f 0%, #172226 55%, #0c1214 100%); }
-.dots { position: fixed; inset: 0; background-image: radial-gradient(circle, rgba(246,240,225,.55) 0 1.2px, transparent 1.6px); background-size: calc(var(--u) * 11) calc(var(--u) * 9); opacity: .16; mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 85%); -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 85%); }
+    radial-gradient(46% 68% at 50% 50%, rgba(255,255,255,.95), rgba(255,255,255,0) 72%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(168,132,42,.20) 0 2px, rgba(168,132,42,0) 2px calc(var(--u) * 9)),
+    radial-gradient(120% 140% at 50% 40%, #fbfbf9 0%, #f1f1ed 55%, #e3e3de 100%); }
+.dots { display: none; }
 .veil { display: none; }
 .wrap { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; }
 .stack { display: grid; justify-items: center; gap: calc(var(--u) * 2.4); width: calc(var(--u) * 62); }
-.ar { font: calc(var(--u) * 11) / 1.7 "AQ", serif; padding-bottom: calc(var(--u) * .6); color: var(--gold); text-shadow: 0 0 calc(var(--u) * 3) rgba(213,183,91,.35); }
+.ar { font: calc(var(--u) * 11) / 1.7 "AQ", serif; padding-bottom: calc(var(--u) * .6); color: var(--gold); }
 .rule { width: calc(var(--u) * 30); height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); position: relative; }
 .rule::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); background: var(--gold); transform: translate(-50%, -50%) rotate(45deg); }
 .t1 { font: 600 calc(var(--u) * 8.4) / 1 "Iowan Old Style", "Palatino", Georgia, serif; color: var(--ink); letter-spacing: .01em; }
 .t2 { font: 600 calc(var(--u) * 8.4) / 1 "Iowan Old Style", "Palatino", Georgia, serif; color: var(--gold); letter-spacing: .18em; margin-top: calc(var(--u) * .6); }
-.tag { font: 400 calc(var(--u) * 2.9) / 1.35 "Iowan Old Style", Georgia, serif; color: #e6dcc3; letter-spacing: .04em; }
+.tag { font: 400 calc(var(--u) * 2.9) / 1.35 "Iowan Old Style", Georgia, serif; color: var(--mute); letter-spacing: .04em; }
 </style></head>
 <body>
 <div class="bg"></div><div class="dots"></div>
