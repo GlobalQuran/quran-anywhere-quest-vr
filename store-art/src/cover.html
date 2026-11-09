@@ -2,34 +2,40 @@
 <html><head><meta charset="utf-8"><title>Store cover art</title>
 <style>
 @font-face { font-family: "AQ"; src: url(../../fonts/AmiriQuran-Regular.ttf); }
-:root { --gold: #a8842a; --gold-s: rgba(168,132,42,.22); --ink: #26302f; --mute: #4c5857; }   /* the reader's day look: grey-white paper, deep teal ink, darker gold */
+@font-face { font-family: "Fontin"; font-weight: 700; src: url(../../fonts/Fontin-Bold.ttf); }
+/* the reader's own brand lockup: the calligraphic mark, "العالمي" in Amiri with the gold gradient, "GLOBAL QURAN" in Fontin Bold, letter-spaced; day look = grey-white paper, deep teal ink */
+:root { --ink: #2b3434; --mute: #525d5c; --gold: #78590f; --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; }
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #f4f4f1; }
 .bg { position: fixed; inset: 0; background:
     radial-gradient(46% 68% at 50% 50%, rgba(255,255,255,.95), rgba(255,255,255,0) 72%),
-    repeating-radial-gradient(circle at 50% 50%, rgba(168,132,42,.20) 0 2px, rgba(168,132,42,0) 2px calc(var(--u) * 9)),
+    repeating-radial-gradient(circle at 50% 50%, rgba(165,138,58,.18) 0 2px, rgba(165,138,58,0) 2px calc(var(--u) * 9)),
     radial-gradient(120% 140% at 50% 40%, #fbfbf9 0%, #f1f1ed 55%, #e3e3de 100%); }
-.dots { display: none; }
-.veil { display: none; }
 .wrap { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; }
-.stack { display: grid; justify-items: center; gap: calc(var(--u) * 2.4); width: calc(var(--u) * 62); }
-.ar { font: calc(var(--u) * 11) / 1.7 "AQ", serif; padding-bottom: calc(var(--u) * .6); color: var(--gold); }
-.rule { width: calc(var(--u) * 30); height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); position: relative; }
-.rule::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); background: var(--gold); transform: translate(-50%, -50%) rotate(45deg); }
-.t1 { font: 600 calc(var(--u) * 8.4) / 1 "Iowan Old Style", "Palatino", Georgia, serif; color: var(--ink); letter-spacing: .01em; }
-.t2 { font: 600 calc(var(--u) * 8.4) / 1 "Iowan Old Style", "Palatino", Georgia, serif; color: var(--gold); letter-spacing: .18em; margin-top: calc(var(--u) * .6); }
-.tag { font: 400 calc(var(--u) * 2.9) / 1.35 "Iowan Old Style", Georgia, serif; color: var(--mute); letter-spacing: .04em; }
+.stack { display: grid; justify-items: center; gap: calc(var(--u) * 3.4); }
+.lock { display: flex; align-items: center; gap: calc(var(--u) * 3.2); }
+.mark { width: calc(var(--u) * 11.4); height: calc(var(--u) * 25.4); filter: drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * .5) rgba(0,0,0,.22)); }
+.txt { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 2.2); }
+.ar { font: calc(var(--u) * 14) / 1.6 "AQ", serif; padding: calc(var(--u) * .6) calc(var(--u) * 1.5) calc(var(--u) * 1.6) 0; margin: calc(var(--u) * -1.6) 0 calc(var(--u) * -1.2); background: linear-gradient(180deg, #c9a944, #7d6318); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.en { font: 700 calc(var(--u) * 5.4) / 1 Fontin, Georgia, serif; letter-spacing: .23em; color: var(--gold); margin-right: -.23em; }
+.rule { width: calc(var(--u) * 34); height: 2px; background: linear-gradient(90deg, transparent, #a58a3a, transparent); position: relative; }
+.rule::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); background: #a58a3a; transform: translate(-50%, -50%) rotate(45deg); }
+.vr { font: 700 calc(var(--u) * 7) / 1 Fontin, Georgia, serif; letter-spacing: .16em; margin-right: -.16em; color: var(--ink); }
+.tag { font: italic 400 calc(var(--u) * 3) / 1.4 var(--serif); color: var(--mute); letter-spacing: .02em; }
 </style></head>
 <body>
-<div class="bg"></div><div class="dots"></div>
-<div class="wrap"><div class="stack" id="s">
-  <div class="ar">القرآن الكريم</div>
+<div class="bg"></div>
+<div class="wrap"><div class="stack">
+  <div class="lock">
+    <svg class="mark" viewBox="366 8 38 85"><defs><linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4dd88"/><stop offset=".5" stop-color="#d4b24c"/><stop offset="1" stop-color="#a98a2a"/></linearGradient></defs><path d="M378.81 36.10 C375.70 37.67 376.51 41.79 378.01 45.12 C387.10 62.65 386.86 64.76 384.65 67.82 C385.59 64.45 377.72 53.16 375.68 47.75 C373.61 42.26 375.46 37.32 378.81 36.10 Z M376.62 47.42 C373.25 49.24 373.89 54.48 378.49 60.93 C384.54 69.39 382.87 74.04 381.36 77.23 C371.95 88.84 358.18 73.11 370.99 62.56 C364.34 68.73 367.35 75.78 371.76 76.90 C375.91 77.96 381.21 74.82 379.03 68.54 C377.05 64.45 375.53 62.34 373.39 58.41 C370.62 53.30 373.19 48.92 376.62 47.42 Z M382.25 22.00 C379.03 23.34 379.52 27.75 380.76 31.18 C385.67 44.80 398.59 65.41 398.11 71.05 C398.18 75.10 395.29 76.47 393.17 76.33 C393.00 78.98 389.97 80.53 388.70 82.72 C387.24 85.27 385.54 92.61 378.54 92.75 C370.30 92.75 369.89 82.86 374.83 79.01 C375.38 79.15 375.38 79.29 375.25 79.43 C371.26 81.07 371.95 88.77 378.13 88.77 C384.31 88.77 384.31 83.13 386.09 81.21 C387.19 79.29 390.21 78.60 390.08 76.40 C386.37 76.54 383.07 72.56 385.54 69.40 C387.88 66.79 393.58 69.74 393.30 74.55 C395.16 74.75 395.84 72.28 395.16 70.50 C394.27 68.19 379.05 37.49 377.86 33.40 C376.21 27.77 378.82 22.96 382.25 22.00 Z M386.85 71.39 C387.91 70.48 391.06 72.91 390.42 74.55 C387.73 74.34 386.48 73.52 386.85 71.39 Z M385.00 11.56 C385.00 12.66 385.96 13.76 386.92 13.76 C387.88 13.76 389.53 13.62 389.53 10.87 C389.53 8.54 388.02 8.13 386.78 8.13 C384.72 8.26 381.84 9.64 380.88 16.64 C378.68 29.69 404.36 59.37 400.79 75.72 C396.53 89.45 374.29 83.82 377.03 66.65 C380.33 52.22 381.84 47.14 381.01 39.45 C380.33 33.54 379.78 36.43 379.91 36.70 C382.39 46.04 375.52 64.18 375.11 66.51 C369.89 89.45 400.77 95.35 404.22 75.72 C407.93 54.63 372.77 16.78 385.00 11.56 Z" fill="url(#gGold)"/><path d="M371.77 68.98 C372.71 68.98 373.48 69.75 373.48 70.70 C373.48 71.65 372.71 72.42 371.77 72.42 C370.82 72.42 370.05 71.65 370.05 70.70 C370.05 69.75 370.82 68.98 371.77 68.98 Z M388.77 61.43 C389.72 61.43 390.49 62.20 390.49 63.15 C390.49 64.09 389.72 64.86 388.77 64.86 C387.82 64.86 387.06 64.09 387.06 63.15 C387.06 62.20 387.82 61.43 388.77 61.43 Z M390.56 64.86 C391.50 64.86 392.27 65.63 392.27 66.58 C392.27 67.53 391.50 68.30 390.56 68.30 C389.61 68.30 388.84 67.53 388.84 66.58 C388.84 65.63 389.61 64.86 390.56 64.86 Z" fill="url(#gGold)"/></svg>
+    <div class="txt"><div class="ar">العالمي</div><div class="en">GLOBAL QURAN</div></div>
+  </div>
   <div class="rule"></div>
-  <div><div class="t1">Global Quran</div><div class="t2">VR</div></div>
-  <div class="tag">Read. Listen. Understand.<br>The Qur'an, floating in your room.</div>
+  <div class="vr">VR</div>
+  <div class="tag">Read. Listen. Understand. The Qur’an, floating in your room.</div>
 </div></div>
 <script>
   const q = new URLSearchParams(location.search), h = +q.get("h") || 1440, k = +q.get("k") || 1;
-  document.documentElement.style.setProperty("--u", (h / 100 * k) + "px");   // everything scales with the height
+  document.documentElement.style.setProperty("--u", (h / 100 * k) + "px");
 </script>
 </body></html>
