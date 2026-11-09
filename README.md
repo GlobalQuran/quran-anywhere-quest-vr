@@ -100,4 +100,4 @@ The app is a PWA (`manifest.webmanifest`, `sw.js`, icons in `img/icons/`, copied
 - **Package** `com.globalquran.vr`, Meta Dashboard Application ID `1483610931493249`, immersive mode, minSdk 23, targetSdk 32. Settings are in `android/twa-manifest.json`; the project and APK are generated, not committed.
 - **Signing key** lives outside the repo in `~/.gq-signing/quest-vr/` (keystore + `passwords.env`). **Back it up**: losing it means no more updates. Its SHA-256 fingerprint is in `.well-known/assetlinks.json`.
 - **Rebuild** (needs bubblewrap installed, JDK 17 and Android build-tools 34.0.0): `cd android && set -a && . ~/.gq-signing/quest-vr/passwords.env && set +a && bubblewrap update && bubblewrap build --skipPwaValidation`. Raise `appVersionCode` in `twa-manifest.json` for every upload.
-- Privacy policy page: `privacy.html` (https://quest.globalquran.com/privacy.html once deployed).
+- Privacy policy page: `privacy.html` (live at https://quest.globalquran.com/privacy; Pages serves it without the .html).
