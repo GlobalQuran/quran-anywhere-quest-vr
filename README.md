@@ -101,3 +101,6 @@ The app is a PWA (`manifest.webmanifest`, `sw.js`, icons in `img/icons/`, copied
 - **Signing key** lives outside the repo in `~/.gq-signing/quest-vr/` (keystore + `passwords.env`). **Back it up**: losing it means no more updates. Its SHA-256 fingerprint is in `.well-known/assetlinks.json`.
 - **Rebuild** (needs bubblewrap installed, JDK 17 and Android build-tools 34.0.0): `cd android && set -a && . ~/.gq-signing/quest-vr/passwords.env && set +a && bubblewrap update && bubblewrap build --skipPwaValidation`. Raise `appVersionCode` in `twa-manifest.json` for every upload.
 - Privacy policy page: `privacy.html` (live at https://quest.globalquran.com/privacy; Pages serves it without the .html).
+
+### Store art (`store-art/`)
+Made 9 Nov 2026 for the Meta Dashboard Assets step (24-bit PNGs): `cover-landscape-2560x1440.png` (also the "universal basic asset": Meta crops square and portrait from it, so the title sits in the centre), `hero-3000x900.png`, `icon-512x512.png` (the brand icon, cropped square and opaque; it still has the old glossy highlight), and five real screenshots `screenshot-N-2560x1440.png` captured from the app itself in headless Chrome (`?s=..&a=..&bg=photo:..`, control panel hidden; the room backgrounds are the CC0 360° photos in `rooms/`). The cover and hero come from `store-art/src/cover.html`.

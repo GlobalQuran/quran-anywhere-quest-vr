@@ -1,0 +1,35 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Store cover art</title>
+<style>
+@font-face { font-family: "AQ"; src: url(../../fonts/AmiriQuran-Regular.ttf); }
+:root { --gold: #d5b75b; --ink: #f6f0e1; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0f1618; }
+.bg { position: fixed; inset: 0; background:
+    radial-gradient(48% 70% at 50% 50%, rgba(213,183,91,.16), rgba(213,183,91,0) 70%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(213,183,91,.13) 0 2px, rgba(213,183,91,0) 2px calc(var(--u) * 9)),
+    radial-gradient(120% 140% at 50% 40%, #27393f 0%, #172226 55%, #0c1214 100%); }
+.dots { position: fixed; inset: 0; background-image: radial-gradient(circle, rgba(246,240,225,.55) 0 1.2px, transparent 1.6px); background-size: calc(var(--u) * 11) calc(var(--u) * 9); opacity: .16; mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 85%); -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 85%); }
+.veil { display: none; }
+.wrap { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; }
+.stack { display: grid; justify-items: center; gap: calc(var(--u) * 2.4); width: calc(var(--u) * 62); }
+.ar { font: calc(var(--u) * 11) / 1.7 "AQ", serif; padding-bottom: calc(var(--u) * .6); color: var(--gold); text-shadow: 0 0 calc(var(--u) * 3) rgba(213,183,91,.35); }
+.rule { width: calc(var(--u) * 30); height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); position: relative; }
+.rule::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); background: var(--gold); transform: translate(-50%, -50%) rotate(45deg); }
+.t1 { font: 600 calc(var(--u) * 8.4) / 1 "Iowan Old Style", "Palatino", Georgia, serif; color: var(--ink); letter-spacing: .01em; }
+.t2 { font: 600 calc(var(--u) * 8.4) / 1 "Iowan Old Style", "Palatino", Georgia, serif; color: var(--gold); letter-spacing: .18em; margin-top: calc(var(--u) * .6); }
+.tag { font: 400 calc(var(--u) * 2.9) / 1.35 "Iowan Old Style", Georgia, serif; color: #e6dcc3; letter-spacing: .04em; }
+</style></head>
+<body>
+<div class="bg"></div><div class="dots"></div>
+<div class="wrap"><div class="stack" id="s">
+  <div class="ar">القرآن الكريم</div>
+  <div class="rule"></div>
+  <div><div class="t1">Global Quran</div><div class="t2">VR</div></div>
+  <div class="tag">Read. Listen. Understand.<br>The Qur'an, floating in your room.</div>
+</div></div>
+<script>
+  const q = new URLSearchParams(location.search), h = +q.get("h") || 1440, k = +q.get("k") || 1;
+  document.documentElement.style.setProperty("--u", (h / 100 * k) + "px");   // everything scales with the height
+</script>
+</body></html>
