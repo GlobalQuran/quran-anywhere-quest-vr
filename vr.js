@@ -16,7 +16,7 @@ const TJ_RULES = [["n", "Natural madd · 2"], ["p", "Permissible madd · 2/4/6"]
 const TJ_KEYCOL = { h: "h", s: "h", l: "h", n: "n", p: "p", m: "m", o: "m", q: "q", c: "c", f: "c", w: "c", i: "c", g: "c", a: "w", u: "w", d: "w", b: "w" };   // which colour each rule is drawn in (the reader's legend)
 /* the words' own halo: a warm light glow around the letters (Glow slider, 0 = off) over a thin dark edge, so they stand out from a bright room or a dark one */
 const glowCss = () => { const g = S.glow; return `text-shadow:${g > 0 ? `0 0 ${Math.round(6 + 12 * g)}px rgba(255,248,225,${(.95 * g).toFixed(2)}),0 0 ${Math.round(18 + 30 * g)}px rgba(255,222,140,${(.75 * g).toFixed(2)}),` : ""}0 0 ${Math.round(16 * (1 - .7 * g))}px rgba(0,0,0,${(.6 * (1 - .6 * g)).toFixed(2)}),0 0 3px rgba(0,0,0,.75)`; };
-const S = { s: 1, a: 1, tr: "en.sahih", bg: "dark", page: "day", bgTest: false, dim: 0, shade: .55, glow: .3, tlit: true, ar: true, trRec: "auto", mode: "read", view: "float", settings: false, share: false, autohide: true, wakeAt: 0, cur: null, recs: [], ctl: "look", font: "mushaf", tj: true, playing: false, reciter: "ar.alafasy", xr: "", surahs: [], trs: [] };
+const S = { s: 1, a: 1, tr: "en.sahih", bg: "dark", page: "day", bgTest: false, dim: 0, shade: .55, glow: .3, tlit: true, ar: true, trRec: "auto", mode: "listen", view: "float", settings: false, share: false, autohide: true, wakeAt: 0, cur: null, recs: [], ctl: "look", font: "mushaf", tj: true, playing: false, reciter: "ar.alafasy", xr: "", surahs: [], trs: [] };
 let tok = 0;
 
 /* ---------- small helpers ---------- */
@@ -461,13 +461,13 @@ function draw() {
   });
   strip.material.map.needsUpdate = true;
 }
-/* what a tap does: by default it turns to the next verse (previous: the strip, a hand flick, the controller, the arrow keys); play and pause are on the strip. The mode button can make a tap play / pause instead. */
+/* what a tap does: by default it plays / pauses (user decision, 10 Nov 2026); the mode button can make a tap turn to the next verse instead (previous: the strip, a hand flick, the controller, the arrow keys). */
 const MODES = [["read", "A tap turns to the next verse"], ["listen", "A tap plays or pauses"]];
 function setMode(m) {
   S.mode = m; if (m !== "listen" && S.playing) pause(); $("#selM").value = m; draw();
   toast(MODES.find(x => x[0] === m)[1]);
 }
-function tapVerse() { if (S.mode === "listen") toggle(); else step(1); }   // by default a tap is the next verse; play / pause is on the strip (the mode button can make a tap play / pause)
+function tapVerse() { if (S.mode === "listen") toggle(); else step(1); }   // by default a tap plays / pauses (user decision, 10 Nov 2026); the mode button can make a tap turn to the next verse instead
 function tapAnywhere() { if (S.mode === "listen") toggle(); else step(1); }
 function press(b) {
   wake();
@@ -697,7 +697,8 @@ async function enter(mode) {
     anInit(); au.muted = true; au.src = audioUrl(); au.play().then(() => { au.pause(); au.muted = false; }).catch(() => { au.muted = false; });   // the click that starts the session also unlocks sound
     await renderer.xr.setSession(session); S.xr = mode; $("#hud").hidden = true; $("#hint").hidden = true; place = true;
     autoBg();
-    session.addEventListener("end", () => { S.xr = ""; autoBg(); $("#hud").hidden = false; verse.position.set(0, 0, -2.4); verse.rotation.y = 0; recentre(); });
+    if (!S.playing) playNow();   // the recitation starts by itself when the app opens (the click that entered VR unlocked the sound)
+    session.addEventListener("end", () => { pause(); toggleSettings(false); if (S.share) toggleShare(false); S.xr = ""; autoBg();   /* leaving VR closes everything: the voice stops and the panels shut */ $("#hud").hidden = false; verse.position.set(0, 0, -2.4); verse.rotation.y = 0; recentre(); });
   } catch (e) { toast("Couldn't start the headset session"); console.warn(e); }
 }
 for (let i = 0; i < 2; i++) {

@@ -21,7 +21,7 @@
     <label>Surah <select id="selS" aria-label="Surah"></select></label>
     <label>Verse <input id="inA" type="number" min="1" value="1" aria-label="Verse number"></label>
     <label>Translation <select id="selT" aria-label="Translation"><option value="en.sahih">English · Sahih International</option></select></label>
-    <label>Mode <select id="selM" aria-label="Mode"><option value="read">A tap turns the verse</option><option value="listen">A tap plays or pauses</option></select></label>
+    <label>Mode <select id="selM" aria-label="Mode"><option value="listen">A tap plays or pauses</option><option value="read">A tap turns the verse</option></select></label>
     <label>View <select id="selV" aria-label="View"><option value="float">Floating words</option><option value="book">Book card</option></select></label>
     <label>Arabic reciter <select id="selR" aria-label="Arabic reciter"><option value="ar.alafasy">Mishary Alafasy</option></select></label>
     <label>Translation voice <select id="selTR" aria-label="Translation voice"><option value="">Off</option></select></label>
@@ -52,7 +52,7 @@
 <p class="hint" id="hint">Drag to look around. Click the floating controls under the verse, or use the bar above.</p>
 <div class="toast" id="toast" hidden></div>
 <audio id="au" crossorigin="anonymous" preload="auto"></audio>
-<script type="module" src="vr.js?v=29"></script>
+<script type="module" src="vr.js?v=30"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>
