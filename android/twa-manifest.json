@@ -23,15 +23,15 @@
     "path": "/Users/basit/.gq-signing/quest-vr/quest-vr.keystore",
     "alias": "gqvr"
   },
-  "appVersionName": "3",
-  "appVersionCode": 3,
+  "appVersionName": "4",
+  "appVersionCode": 4,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://quest.globalquran.com/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {
     "horizonPlatformSDK": {
-      "enabled": true
+      "enabled": false
     }
   },
   "alphaDependencies": {
@@ -51,5 +51,5 @@
   "fileHandlers": [],
   "launchHandlerClientMode": "",
   "displayOverride": [],
-  "appVersion": "3"
+  "appVersion": "4"
 }
