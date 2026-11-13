@@ -474,8 +474,8 @@ function spDraw() {
     txt(`${SPS.pg + 1} of ${pages}`, SW / 2, SH - 74, "500 30px " + SANS, "#cfc8b6", "center"); return;
   }
   txt("Settings", 60, 60, "700 44px " + SANS, "#d5b75b"); btn(SW - 230, 24, 190, 70, "Close", () => toggleSettings(false));
-  const TABS = [["read", "Reading"], ["text", "Text"], ["audio", "Audio"], ["look", "Display"]]; if (IAP.state === "ready") TABS.push(["support", "Support"]);   // Support appears only once the store really offers the contributions (add-ons published, installed from the Meta Horizon Store)
-  if (SPS.tab === "support" && IAP.state !== "ready") SPS.tab = "read";
+  const TABS = [["read", "Reading"], ["text", "Text"], ["audio", "Audio"], ["look", "Display"]]; if (SUPPORT_ON && IAP.state === "ready") TABS.push(["support", "Support"]);   // HIDDEN on purpose (SUPPORT_ON = false): no donation UI and no store call until it is switched back on, maybe as a Pro later
+  if (SPS.tab === "support" && !(SUPPORT_ON && IAP.state === "ready")) SPS.tab = "read";
   const tw = (SW - 80 - (TABS.length - 1) * 14) / TABS.length;   // each tab holds one kind of choice
   TABS.forEach(([k, l], i) => btn(40 + i * (tw + 14), 112, tw, 76, l, () => { SPS.tab = k; if (k === "support") iapLoad(); spDraw(); }, { on: SPS.tab === k, font: "600 29px " + SANS }));
   const LB = "500 29px " + SANS; let Y = 230; const BH = 84, PITCH = 118;
@@ -541,10 +541,11 @@ function spTap(px, py) { for (let k = HIT.length - 1; k >= 0; k--) { const h = H
 /* ---------- optional contributions: Meta's in-app purchase, through the browser's Digital Goods API (WebXR apps installed from the Horizon Store) ----------
    Four consumable add-ons (SKUs below, created in the Developer Dashboard); nothing is unlocked by giving. The payment, the price in each country and the payout are Meta's.
    Outside the store (a browser, the emulator, a sideloaded build) the service is missing: the amounts show greyed with a note. ?iap=demo pretends a store (for testing the screen only). */
+const SUPPORT_ON = false;   // the Support (contributions) feature is dropped for now; flip to true to bring it back (needs the add-ons published and the DUC In-app purchases approved)
 const IAP = { skus: ["support_299", "support_999", "support_2499", "support_4999"], fallback: ["$2.99", "$9.99", "$24.99", "$49.99"], url: "https://quest.meta.com/billing", state: "idle", svc: null, items: {}, busy: false, msg: "", demo: false,
   price(i) { const d = IAP.items[IAP.skus[i]]; if (d && d.price) { try { return new Intl.NumberFormat("en", { style: "currency", currency: d.price.currency }).format(+d.price.value); } catch (e) {} } return IAP.fallback[i]; } };
 async function iapLoad() {
-  if (IAP.state !== "idle") return; IAP.state = "loading";
+  if (!SUPPORT_ON || IAP.state !== "idle") return; IAP.state = "loading";
   try {
     if (IAP.demo) { IAP.svc = { consume: async () => {}, listPurchases: async () => [] }; IAP.skus.forEach((k, i) => { IAP.items[k] = { itemId: k, price: { currency: "USD", value: IAP.fallback[i].slice(1) } }; }); }
     else { if (!("getDigitalGoodsService" in window)) throw new Error("no store"); IAP.svc = await window.getDigitalGoodsService(IAP.url); for (const d of await IAP.svc.getDetails(IAP.skus)) IAP.items[d.itemId] = d; }

@@ -60,7 +60,9 @@ The control strip hides itself **6 seconds after your last touch on it** and lea
 
 The **curved arrow** on the strip (and the Share button in the browser bar) opens a card beside the verse: the reference and the translation, a **QR code** to point a phone at, the link `globalquran.com/2:255`, and **Copy link** (and **Share…** where the browser has a share sheet). The link is the web reader's own verse link with the translation, `https://globalquran.com/2:255?t=en.sahih&m=both`, so it opens the same verse on the website with its link preview. A headset cannot send a message, so the code is the way out of VR.
 
-## Support (optional contributions)
+## Support (optional contributions): currently hidden
+
+**Not shown in the app at the moment.** The code is kept behind `SUPPORT_ON = false` in `vr.js` (no Support tab, and no call to the store). It may come back later, perhaps as a Pro option. What follows describes how it works when switched on.
 
 The last tab in Settings. It asks first (a heart, **Support the Quran Project**, "Our Quran experience is completely free, and we hope to keep it that way. If you find it beneficial, you can optionally support its ongoing development and improvement."), then **$2.99 · $9.99 · $24.99 · $49.99**, then a verse about giving (2:261) below. Nothing is unlocked by giving; all features stay free.
 
