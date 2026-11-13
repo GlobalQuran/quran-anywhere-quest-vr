@@ -25,3 +25,13 @@ body { background: radial-gradient(120% 90% at 50% 40%, #5a544b, #2a2723 70%); }
 .hud.min { display: none; }
 .show { position: fixed; z-index: 2; left: 12px; top: 12px; height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid rgba(255,255,255,.25); background: var(--glass); color: var(--ink); font: inherit; cursor: pointer; backdrop-filter: blur(10px); }
 .hud button.small { height: 28px; padding: 0 10px; font-size: 12.5px; }
+
+/* the Start card: shown whenever a headset session is possible and not running, so a launch is never a blank page */
+.start { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(12,18,19,.82); backdrop-filter: blur(6px); }
+.start[hidden] { display: none; }
+.start .card { text-align: center; padding: 34px 40px; border-radius: 28px; background: rgba(30,28,25,.9); border: 1px solid rgba(255,255,255,.18); max-width: min(520px, calc(100% - 32px)); }
+.start .brand { font-size: 1.7rem; color: var(--gold, #d5b75b); }
+.start p { margin: 10px 0 22px; color: #ddd6c6; font-size: 1.1rem; }
+.start button { display: block; width: 100%; margin: 10px 0 0; min-height: 64px; border-radius: 32px; font: inherit; font-size: 1.25rem; cursor: pointer; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #f1ece0; }
+.start button.gold { background: #d5b75b; color: #1a2224; border-color: #d5b75b; font-weight: 600; }
+.start button[hidden] { display: none; }

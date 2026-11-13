@@ -7,8 +7,6 @@ import qrcode from "./vendor/qrcode.mjs";   // MIT, for the Share card
 const $ = s => document.querySelector(s);
 const API = "https://api.globalquran.com", AUDIO = "https://audio.globalquran.com", ASSETS = "https://cdn.globalquran.com";   // ASSETS: the Mushaf page fonts and glyph data
 const qs = new URLSearchParams(location.search);
-const PHOTOS = [["lythwood_lounge", "Living room (warm lamps)"], ["lebombo", "Bright room with a window"], ["hotel_room", "Bedroom"], ["old_room", "Old hall, tall windows"], ["comfy_cafe", "Café (warm light)"], ["courtyard", "Courtyard (bright day)"], ["courtyard_night", "Courtyard (night)"]];   // real 360° photographs, CC0 (Poly Haven)
-const BGS = [...PHOTOS.map(([id, n]) => ["photo:" + id, "Real room · " + n]), ["passthrough", "Your own room (mixed reality)"], ["room", "Virtual room"], ["ripples", "Ripples"], ["sky", "Night sky"], ["aurora", "Aurora"]];
 const RTL = new Set(["ar", "fa", "ur", "he", "ps", "sd", "ug", "dv", "ku"]);
 const TJC = { h: "#9aa3a0", s: "#9aa3a0", l: "#9aa3a0", n: "#e6c84a", p: "#ffa04a", m: "#ff4a4a", o: "#ff5c5c", q: "#5cc0ff", c: "#4cdc5c", f: "#4cdc5c", w: "#8c8cff", i: "#4cdc5c", a: "#8c8cff", u: "#8c8cff", d: "#8c8cff", b: "#8c8cff", g: "#4cdc5c" };
 const TJ_CSS = Object.entries(TJC).map(([k, c]) => `.tj-${k}{color:${c}}`).join("");
@@ -276,7 +274,7 @@ async function show(quiet) {
   strip.position.y = Math.max(.4, Math.min(1.0, bot - .5));   // the controls stay below a long verse
 }
 
-/* ---------- audio, and the level of the voice (drives the ripples) ---------- */
+/* ---------- audio, and the level of the voice ---------- */
 const au = $("#au"); let AN = null, amp = 0;
 function anInit() {
   if (AN !== null) return;
@@ -347,74 +345,16 @@ function pageBack() {   // the reader's page background: a soft gradient with th
   };
   g.userData.paint(S.page === "night"); return g;
 }
-function ripples(strong) {
-  const g = new THREE.Group(), rings = [];
-  for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(.985, 1, 160), new THREE.MeshBasicMaterial({ color: 0xd5b75b, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .01; g.add(m); rings.push(m); }
-  g.userData.update = (t, a) => { g.position.set(verse.position.x, 0, verse.position.z); rings.forEach((m, i) => { const f = (t * .00006 * (1 + a * 1.5) + i / 7) % 1; m.scale.setScalar(.25 + f * 5.5 * (1 + a * .1)); m.material.opacity = Math.pow(1 - f, 1.4) * (strong ? .75 : .42) * (.55 + a * 1.1); }); };
-  return g;
-}
-function room() {
-  const g = new THREE.Group(), std = c => new THREE.MeshStandardMaterial({ color: c, roughness: .92 }), box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(c)); m.position.set(x, y, z); g.add(m); return m; };
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), std(0x8f7152)); floor.rotation.x = -Math.PI / 2; g.add(floor);
-  const wall = (w, h, c, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std(c)); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); };
-  wall(14, 3.2, 0xcfc6b8, 0, 1.6, -4.6, 0); wall(12, 3.2, 0xc7bdae, -5.2, 1.6, 1.4, Math.PI / 2); wall(12, 3.2, 0xc7bdae, 5.2, 1.6, 1.4, -Math.PI / 2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), std(0xe8e1d4)); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.2, 1.4); g.add(ceil);
-  box(14, .12, .06, 0xb5ab9b, 0, .06, -4.57);
-  box(.05, 2.1, 1.9, 0xf1ece0, -5.17, 1.7, -1.6);
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.9), new THREE.MeshBasicMaterial({ color: 0xdbe8f1 })); win.position.set(-5.13, 1.7, -1.6); win.rotation.y = Math.PI / 2; g.add(win);
-  box(.04, 1.9, .06, 0xf1ece0, -5.11, 1.7, -1.6); box(.04, .06, 1.7, 0xf1ece0, -5.11, 1.7, -1.6);
-  box(.75, 1.0, .05, 0xa89b88, 2.8, 1.9, -4.58); box(.6, .85, .05, 0xd9cfbd, 2.8, 1.9, -4.55);
-  box(2.1, .5, .95, 0x66767f, 3, .25, -3.4); box(2.1, .7, .3, 0x586872, 3, .65, -3.85); box(.25, .6, .95, 0x586872, 1.95, .45, -3.4); box(.25, .6, .95, 0x586872, 4.05, .45, -3.4);
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(.18, .14, .4, 20), std(0xb0714a)); pot.position.set(-2.6, .2, -4.1); g.add(pot);
-  [[0, .75, 0, .32], [-.16, .62, .04, .24], [.17, .66, -.05, .26]].forEach(([x, y, z, r]) => { const l = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), std(0x5c7a52)); l.position.set(-2.6 + x, y, -4.1 + z); l.scale.y = 1.35; g.add(l); });
-  g.add(new THREE.AmbientLight(0xffffff, 1.15)); const sun = new THREE.DirectionalLight(0xfff2d8, 1.4); sun.position.set(-4, 4, 2); g.add(sun);
-  const r = ripples(false); g.add(r); g.userData.update = (t, a) => r.userData.update(t, a); return g;
-}
-function sky() {
-  const g = new THREE.Group(), N = 1800, pos = new Float32Array(N * 3), ph = new Float32Array(N), sz = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const u = Math.random() * Math.PI * 2, v = Math.acos(Math.random() * .98 + .02), r = 45; pos.set([r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], i * 3); ph[i] = Math.random() * 6.28; sz[i] = .6 + Math.random() * 2.2; }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aP", new THREE.BufferAttribute(ph, 1)); geo.setAttribute("aS", new THREE.BufferAttribute(sz, 1));
-  const mat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, amp: { value: 0 } }, transparent: true, depthWrite: false,
-    vertexShader: "attribute float aP; attribute float aS; uniform float t; uniform float amp; varying float vA; void main(){ vA = .55 + .45 * sin(t * .0011 * aS + aP) + amp * .3; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = aS * 3.2 * (1. + amp * .4); gl_Position = projectionMatrix * mv; }",
-    fragmentShader: "varying float vA; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(1., .95, .8, smoothstep(.5, 0., d) * vA); }" });
-  g.add(new THREE.Points(geo, mat));
-  const gl = document.createElement("canvas"); gl.width = gl.height = 256; const x = gl.getContext("2d"), gr = x.createRadialGradient(128, 256, 0, 128, 256, 256); gr.addColorStop(0, "rgba(213,183,91,.55)"); gr.addColorStop(.5, "rgba(213,183,91,.14)"); gr.addColorStop(1, "rgba(213,183,91,0)"); x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(120, 40), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gl), transparent: true, depthWrite: false })); glow.position.set(0, 6, -40); g.add(glow);
-  const R = 2.4, r0 = 2.05, d = .95, cxp = (d * d + R * R - r0 * r0) / (2 * d), cyp = Math.sqrt(R * R - cxp * cxp), sh = new THREE.Shape();   // a crescent: the outer circle less a bite
-  sh.moveTo(cxp, cyp); sh.absarc(0, 0, R, Math.atan2(cyp, cxp), Math.atan2(-cyp, cxp) + Math.PI * 2, false); sh.absarc(d, 0, r0, Math.atan2(-cyp, cxp - d), Math.atan2(cyp, cxp - d), true);
-  const moon = new THREE.Mesh(new THREE.ShapeGeometry(sh, 64), new THREE.MeshBasicMaterial({ color: 0xe2c670 })); moon.position.set(15, 16, -34); moon.rotation.z = .5; g.add(moon);
-  const r = ripples(false); g.add(r); g.userData.update = (t, a) => { mat.uniforms.t.value = t; mat.uniforms.amp.value = a; r.userData.update(t, a); }; return g;
-}
-function aurora() {
-  const g = new THREE.Group(), mat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, amp: { value: 0 } }, side: THREE.BackSide, depthWrite: false,
-    vertexShader: "varying vec3 vN; void main(){ vN = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `varying vec3 vN; uniform float t; uniform float amp;
-      void main(){ vec3 n = normalize(vN); vec3 col = vec3(.04, .085, .1); vec3 gold = vec3(.84, .72, .34), teal = vec3(.18, .62, .55);
-        for (int i = 0; i < 4; i++) { float fi = float(i); vec3 c = normalize(vec3(sin(t * .00011 * (fi + 1.) + fi * 2.), .25 + .35 * sin(t * .00007 * (fi + 2.) + fi), -1. + .6 * cos(t * .00009 * (fi + 1.) + fi * 3.)));
-          col += (mod(fi, 2.) < 1. ? gold : teal) * smoothstep(.5, 1., dot(n, c)) * (.16 + amp * .16); }
-        for (int j = 0; j < 3; j++) { float fj = float(j); float w = sin(n.x * 4. + t * .0004 * (fj + 1.) + fj * 2.) * .12 * (1. + amp) + .22 + .18 * fj; col += (j == 1 ? teal : gold) * exp(-pow((n.y - w) * 14., 2.)) * (.35 + amp * .5) * smoothstep(-.1, .2, n.y); }
-        gl_FragColor = vec4(col, 1.); }` });
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), mat)); g.userData.update = (t, a) => { mat.uniforms.t.value = t; mat.uniforms.amp.value = a; }; return g;
-}
-/* a real room: a 360° photograph on a sphere around you. This is what a headset's own cameras would show behind the words (a photo is flatter than the live view, but the light, clutter and colours are real). */
-const texLoader = new THREE.TextureLoader();
-function photo(id) {
-  const g = new THREE.Group(), geo = new THREE.SphereGeometry(45, 64, 40); geo.scale(-1, 1, 1);
-  const mat = new THREE.MeshBasicMaterial({ color: 0x222222, toneMapped: false }), m = new THREE.Mesh(geo, mat); m.position.y = 1.6; m.renderOrder = -1; g.add(m);
-  texLoader.load(`rooms/${id}.jpg`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; });
-  g.userData.update = () => {}; return g;
-}
 const dimmer = new THREE.Mesh(new THREE.SphereGeometry(40, 32, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false })); dimmer.position.y = 1.6; dimmer.renderOrder = 1; dimmer.visible = false; scene.add(dimmer);   // darkens the room behind the words (it dims your real room in mixed reality too)
-const setDim = v => { S.dim = v; dimmer.material.opacity = v; dimmer.visible = v > 0 && (S.bg.startsWith("photo:") || S.bg === "passthrough"); };   // it dims your own room (mixed reality)
-const BACK = { dark: { g: new THREE.Group(), bg: 0x06080b }, page: { g: pageBack(), bg: S.page === "night" ? 0x141e20 : 0xa3b3ab }, room: { g: room(), bg: 0xcfc6b8 }, passthrough: { g: ripples(false), bg: null }, ripples: { g: ripples(true), bg: 0x0a1224 }, sky: { g: sky(), bg: 0x0a1224 }, aurora: { g: aurora(), bg: 0x0a1c20 } };
+const setDim = v => { S.dim = v; dimmer.material.opacity = v; dimmer.visible = v > 0 && S.bg === "passthrough"; };   // it dims your own room (mixed reality)
+const BACK = { dark: { g: new THREE.Group(), bg: 0x06080b }, page: { g: pageBack(), bg: S.page === "night" ? 0x141e20 : 0xa3b3ab }, passthrough: { g: new THREE.Group(), bg: null } };   // your own room (nothing drawn into it), plain dark if a headset has no passthrough, the reader's page in the browser preview
 Object.values(BACK).forEach(b => { b.g.visible = false; world.add(b.g); });
 function autoBg() { if (S.bgTest) return; setBg(S.xr === "immersive-ar" ? "passthrough" : "dark"); }   // your own room in mixed reality (floating words and the book card alike: nothing around them); plain dark in a closed VR headset
 function setPage(p) {
   S.page = p; BACK.page.g.userData.paint(p === "night"); BACK.page.bg = p === "night" ? 0x141e20 : 0xa3b3ab; if (S.bg === "page") scene.background = new THREE.Color(BACK.page.bg); syncAll(); if (S.settings) spDraw(); show(); toast(p === "night" ? "Night theme" : "Day theme");
 }
 function setBg(id) {
-  if (id.startsWith("photo:") && !BACK[id] && PHOTOS.some(p => "photo:" + p[0] === id)) { BACK[id] = { g: photo(id.slice(6)), bg: 0x222222 }; BACK[id].g.visible = false; world.add(BACK[id].g); }
-  if (!BACK[id]) id = "room"; S.bg = id; setDim(S.dim); Object.entries(BACK).forEach(([k, b]) => { b.g.visible = k === id; });
+  if (!BACK[id]) id = "dark"; S.bg = id; setDim(S.dim); Object.entries(BACK).forEach(([k, b]) => { b.g.visible = k === id; });
   scene.background = BACK[id].bg === null ? null : new THREE.Color(BACK[id].bg); draw();
 }
 
@@ -534,7 +474,9 @@ function spDraw() {
     txt(`${SPS.pg + 1} of ${pages}`, SW / 2, SH - 74, "500 30px " + SANS, "#cfc8b6", "center"); return;
   }
   txt("Settings", 60, 60, "700 44px " + SANS, "#d5b75b"); btn(SW - 230, 24, 190, 70, "Close", () => toggleSettings(false));
-  const TABS = [["read", "Reading"], ["text", "Text"], ["audio", "Audio"], ["look", "Display"], ["support", "Support"]], tw = (SW - 80 - 4 * 14) / 5;   // five tabs: each holds one kind of choice
+  const TABS = [["read", "Reading"], ["text", "Text"], ["audio", "Audio"], ["look", "Display"]]; if (IAP.state === "ready") TABS.push(["support", "Support"]);   // Support appears only once the store really offers the contributions (add-ons published, installed from the Meta Horizon Store)
+  if (SPS.tab === "support" && IAP.state !== "ready") SPS.tab = "read";
+  const tw = (SW - 80 - (TABS.length - 1) * 14) / TABS.length;   // each tab holds one kind of choice
   TABS.forEach(([k, l], i) => btn(40 + i * (tw + 14), 112, tw, 76, l, () => { SPS.tab = k; if (k === "support") iapLoad(); spDraw(); }, { on: SPS.tab === k, font: "600 29px " + SANS }));
   const LB = "500 29px " + SANS; let Y = 230; const BH = 84, PITCH = 118;
   const head = s => { Y += 14; txt(s.toUpperCase(), 60, Y + 14, "600 24px " + SANS, "#d5b75b"); const w = x.measureText(s.toUpperCase()).width; x.fillStyle = "rgba(213,183,91,.3)"; x.fillRect(60 + w + 24, Y + 13, SW - 120 - w - 24, 2); Y += 58; };
@@ -684,22 +626,38 @@ function recentre() {
   const cam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; cam.getWorldPosition(tmp); cam.getWorldDirection(tmp2); tmp2.y = 0; if (tmp2.lengthSq() < 1e-4) tmp2.set(0, 0, -1); tmp2.normalize();
   verse.position.set(tmp.x + tmp2.x * 2.4, 0, tmp.z + tmp2.z * 2.4); verse.rotation.y = Math.atan2(-tmp2.x, -tmp2.z);
 }
+/* nothing the page does may leave the headset frozen: stray errors become a quiet note, a lost graphics context is restored */
+let errT = 0; const softErr = e => { console.warn("page error", e); const n = performance.now(); if (n - errT > 8000) { errT = n; toast("Something went wrong, carrying on"); } };
+addEventListener("error", e => softErr(e.error || e.message)); addEventListener("unhandledrejection", e => { softErr(e.reason); e.preventDefault(); });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); console.warn("graphics context lost"); });
+canvas.addEventListener("webglcontextrestored", () => { try { show(true); } catch (e) {} });
+
+/* the app launches straight into the room (mixed reality, else VR). A page may need a tap before it can start a session, so if that is refused a big Start card waits: the app is never a blank page. It also returns when you leave the headset. */
+const startCard = $("#start"); let autoTried = false;
+const startBtns = () => { startCard.hidden = false; };
+function wireStart(sup) { $("#sAR").hidden = !sup["immersive-ar"]; $("#sVR").hidden = !!sup["immersive-ar"] || !sup["immersive-vr"]; $("#sAR").onclick = () => { startCard.hidden = true; enter("immersive-ar"); }; $("#sVR").onclick = () => { startCard.hidden = true; enter("immersive-vr"); }; }
 async function setupXR() {
   const xr = navigator.xr, note = $("#xrNote");
   if (!xr) { note.textContent = "Browser preview. Open this page in the Meta Quest Browser, or use the Immersive Web Emulator, for VR."; return; }
-  let any = false;
-  for (const [mode, sel] of [["immersive-ar", "#bAR"], ["immersive-vr", "#bVR"]]) { try { if (await xr.isSessionSupported(mode)) { any = true; $(sel).hidden = false; $(sel).onclick = () => enter(mode); } } catch (e) {} }
-  if (!any) note.textContent = "No headset or emulator session found: browser preview.";
+  let any = false; const sup = {};
+  for (const [mode, sel] of [["immersive-ar", "#bAR"], ["immersive-vr", "#bVR"]]) { try { if (await xr.isSessionSupported(mode)) { any = true; sup[mode] = true; $(sel).hidden = false; $(sel).onclick = () => enter(mode); } } catch (e) {} }
+  if (sup["immersive-ar"]) $("#bVR").hidden = true;   // the app is about your own room: closed VR is only offered where a headset has no passthrough
+  if (!any) { note.textContent = "No headset or emulator session found: browser preview."; return; }
+  wireStart(sup); S.sup = sup;
+  if (qs.get("start") === "0") return;   // (tests: stay in the page)
+  startBtns();   // the card is there at once, so the page never looks empty while the session starts
+  if (!autoTried) { autoTried = true; const ok = await enter(sup["immersive-ar"] ? "immersive-ar" : "immersive-vr", true); if (ok) startCard.hidden = true; }
 }
-async function enter(mode) {
+async function enter(mode, auto) {
   try {
     const session = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] });
     anInit(); au.muted = true; au.src = audioUrl(); au.play().then(() => { au.pause(); au.muted = false; }).catch(() => { au.muted = false; });   // the click that starts the session also unlocks sound
     await renderer.xr.setSession(session); S.xr = mode; $("#hud").hidden = true; $("#hint").hidden = true; place = true;
     autoBg();
     if (!S.playing) playNow();   // the recitation starts by itself when the app opens (the click that entered VR unlocked the sound)
-    session.addEventListener("end", () => { pause(); toggleSettings(false); if (S.share) toggleShare(false); S.xr = ""; autoBg();   /* leaving VR closes everything: the voice stops and the panels shut */ $("#hud").hidden = false; verse.position.set(0, 0, -2.4); verse.rotation.y = 0; recentre(); });
-  } catch (e) { toast("Couldn't start the headset session"); console.warn(e); }
+    session.addEventListener("end", () => { pause(); toggleSettings(false); if (S.share) toggleShare(false); S.xr = ""; autoBg();   /* leaving VR closes everything: the voice stops and the panels shut */ $("#hud").hidden = false; verse.position.set(0, 0, -2.4); verse.rotation.y = 0; recentre(); if (S.sup) startBtns(); });
+    return true;
+  } catch (e) { console.warn(e); if (!auto) { toast("Couldn't start the headset session"); if (S.sup) startBtns(); } return false; }
 }
 for (let i = 0; i < 2; i++) {
   const c = renderer.xr.getController(i); scene.add(c);
@@ -763,7 +721,9 @@ function holdCheck(now) {   // a pinch (or trigger) held for HOLD ms turns the r
 }
 let wasDown = false;
 const jp = new THREE.Vector3(), jsc = new THREE.Vector3(), jq = new THREE.Quaternion();
-renderer.setAnimationLoop((t, frame) => {
+/* three.js asks for the next frame only AFTER this function returns, so one thrown error would stop every later frame and the app would look frozen. Each part is guarded: a failure is logged (not repeated) and the next frame still comes. */
+let loopErr = 0;
+const loopBody = (t, frame) => {
   if (place && renderer.xr.isPresenting) { const c = renderer.xr.getCamera(); c.getWorldPosition(tmp); if (tmp.lengthSq() > 0) { recentre(); place = false; } }
   if (!renderer.xr.isPresenting) { camera.rotation.set(pitch, yaw, 0, "YXZ"); }
   const target = level(); amp += (target - amp) * (target > amp ? .35 : .08); if (amp < .002) amp = 0;
@@ -796,6 +756,12 @@ renderer.setAnimationLoop((t, frame) => {
       if (m.userData.rvMat && m.material === m.userData.rvMat) { m.material.uniforms.uT.value = now - m.userData.t0; m.material.uniforms.uOut.value = o; } else { const f = Math.max(0, Math.min(1, (now - m.userData.t0) / 520)); m.material.opacity = (1 - Math.pow(1 - f, 3)) * (1 - o); } }
     P.mark.material.opacity = P.mark.visible ? .1 + amp * .07 : 0; if (P.stage.visible && ST.cv) stageTick(now); }   // the verse settles in; the surah's name breathes with the voice
   renderer.render(scene, camera);   // in a headset the XR manager swaps in each eye's camera
+};
+renderer.setAnimationLoop((t, frame) => {
+  try { loopBody(t, frame); } catch (e) {
+    if (loopErr++ < 3) console.warn("frame error", e);
+    try { renderer.render(scene, camera); } catch (e2) {}   // at least keep drawing what is there
+  }
 });
 
 /* ---------- start ---------- */
@@ -807,6 +773,6 @@ renderer.setAnimationLoop((t, frame) => {
   if (qs.get("glow") != null) { S.glow = Math.min(1, Math.max(0, +qs.get("glow") || 0)); $("#rGlow").value = Math.round(S.glow * 100); }
   if (qs.get("shade") != null) { setShade(Math.min(1, Math.max(0, +qs.get("shade") || 0))); $("#rShade").value = Math.round(S.shade * 100); }
   if (qs.get("dim")) { setDim(Math.min(.8, +qs.get("dim") || 0)); $("#rDim").value = Math.round(S.dim * 100); } if (qs.get("autohide") === "0") S.autohide = false; if (qs.get("iap") === "demo") IAP.demo = true; wake();
-  setupXR(); syncAll(); draw(); await show(); if (qs.get("settings")) { if (qs.get("tab")) SPS.tab = qs.get("tab"); toggleSettings(true); if (SPS.tab === "support") iapLoad(); } if (qs.get("share")) toggleShare(true);
+  setupXR(); iapLoad(); syncAll(); draw(); await show(); if (qs.get("settings")) { if (qs.get("tab")) SPS.tab = qs.get("tab"); toggleSettings(true); if (SPS.tab === "support") iapLoad(); } if (qs.get("share")) toggleShare(true);
   window.__vr = { S, press, go, setBg, recentre, BACK, verse, scene, camera, strip, flickDetect, FLICK, toggle, holdCheck, toggleSettings, spTap, setView, sp, P, voices, IAP, iapLoad, iapBuy, toggleShare, shDraw, shTap, shareLink, wake, handle, SPS, spDraw, IDLE, shp, look: (y, p) => { yaw = y; pitch = p; }, pick };   // for testing from the console
 })();

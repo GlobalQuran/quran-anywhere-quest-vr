@@ -28,8 +28,8 @@ Same data and fonts as the website: the **Madani mushaf** (Quran.com page glyph 
 make start          # http://localhost:8791
 ```
 
-1. **In a browser (no headset):** open it, drag to look around, click the floating controls under the verse (or use the bar at the top). The background is a night sky here; in a headset see "Background" below.
-2. **Headset emulator:** install the *Immersive Web Emulator* browser extension (Meta), open the page, and the **Enter mixed reality / Enter VR** buttons appear. The emulator simulates a Quest and its controllers on your computer.
+1. **In a browser (no headset):** open it, drag to look around, click the floating controls under the verse (or use the bar at the top). The background is plain dark here; in a headset see "Background" below.
+2. **Headset emulator:** install the *Immersive Web Emulator* browser extension (Meta), open the page, and the **Start in your room** card appears. The emulator simulates a Quest and its controllers on your computer.
 3. **Meta Quest:** WebXR needs https (or localhost). Either put the folder on any https host, or with the headset on USB use `adb reverse tcp:8791 tcp:8791` and open `http://localhost:8791` in the Quest Browser. Then **Enter mixed reality**.
 
 URL options: `?s=2&a=255` (surah and verse), `?t=en.sahih` (translation id, `none` for Arabic only), `?view=book`, `?tl=1` (transliteration), `?rec=ar.alafasy|off`, `?trrec=auto|en.walk|off`, `?font=amiri`, `?glow=0..100`, `?shade=0..1`, `?dim=0..0.8`. Testing only: `?autohide=0` (the strip never tucks), `?settings=1&tab=read|text|audio|look|support`, `?share=1` (opens the Share card), `?iap=demo` (pretends a store so the Support amounts can be tried; nothing is charged), `?bg=photo:lythwood_lounge|passthrough|room|ripples|sky|aurora`.
@@ -37,17 +37,6 @@ URL options: `?s=2&a=255` (surah and verse), `?t=en.sahih` (translation id, `non
 ## Background
 
 There is no background menu; it follows the view, and it is the same for both: **nothing around the words or the book card** (the card is only the card, and outside it you see what you are looking at). In a mixed-reality (AR) session that is your own room through the headset; in a closed VR headset or in the browser it is plain dark.
-
-## Seeing what a real room does to the words (testing only)
-
-The `?bg=photo:...` option (not in any menu) puts 360° photographs of real rooms behind the verse (a living room, a bright room with a window, a bedroom, an old hall, a café, a courtyard by day and at night), so you can judge
-legibility the way a headset's passthrough would show it. Drag to look around inside the photo.
-
-- **What you will see in a headset:** your actual room, live, with its light, clutter, windows and lamps behind the words. White text over a bright wall or a window is the hard case (try the living room and the bright room).
-- **What the app can't do:** it cannot see the camera feed, so it cannot pick a colour to suit the room, move out of the way of a window, or hide real objects. It can only protect legibility generally: a dark outline on the letters,
-  a soft **shade behind the words** (slider), and **Dim the room** (a translucent dark sphere around you, which also dims the real room in mixed reality).
-- **What a photo can't show:** live depth and parallax as you move your head, camera noise and slightly soft passthrough video, your hands and other people, and the room's real scale. Treat it as a good test of colour and contrast, not of comfort.
-- Photos: CC0 from Poly Haven (`rooms/`, about 11 MB; delete the folder and the `?bg=photo:` option if you do not need it).
 
 ## The control strip, the book card and the settings
 
@@ -94,14 +83,15 @@ The words can be made easier to read in any room with **Shade behind words**, **
 
 - The verse is placed where you are looking when the session starts, about 2.4 m away at eye level; **squeeze** (grip) to bring it back in front of you.
 - **Look down** and the controls appear under the verse (previous, play / pause, next, what a tap does, floating words / book card, settings). Point and pinch or press the trigger. A pinch on the verse goes to the next verse.
-- Mixed reality uses your real room as the background (the **Your real room** look). In plain VR the virtual looks are used (a room, ripples, night sky, aurora).
+- The app is about your own room: it starts in mixed reality, so you see your real surroundings with the words floating in them. There are no virtual backdrops (ripples, night sky, aurora, virtual rooms were removed on 13 Nov 2026). Closed VR with plain dark is only a fallback for a headset that has no passthrough.
+- **Launch:** the app starts the room session by itself. If the headset wants a tap first, a big **Start in your room** card is shown, and it comes back when you leave the session, so the app is never a blank page.
 - Text is drawn with a soft dark outline so it stays readable over a bright wall. The browser cannot see the camera feed, so it cannot adapt to the room.
 
 ## How it works
 
 - `vr.js` lays each verse out as ordinary HTML in the page, draws it onto a canvas through an SVG `foreignObject` (the fonts are embedded there), and hangs the canvas as a texture on a plane.
   Mushaf: one glyph per word, each in its own page's font (`v4` colour font for tajweed, `v2` plain), exactly as the reader does it; the colour font's baked-in black is flipped for light text. Amiri Quran uses the API's tajweed markup (`[h:1[ٱ]`) as coloured spans.
-- Backgrounds are three.js scenes: a virtual room, floor ripples (they widen and brighten with the voice, via an `AnalyserNode`), a night sky (shader stars, a crescent, a horizon glow) and an aurora (a shader).
+- The room view draws nothing behind the words (passthrough shows your room). The frame loop catches errors so one failure cannot freeze the headset, and a lost graphics context is restored.
 - Audio: `https://audio.globalquran.com/ar.alafasy/mp3/128kbs/{globalAyah}.mp3`, advancing verse by verse.
 
 ## Known limits (this is a prototype)

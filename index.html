@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1a2224">
 <link rel="icon" type="image/png" href="img/icons/icon-192.png">
 <link rel="apple-touch-icon" href="img/icons/icon-192.png">
-<link rel="stylesheet" href="vr.css?v=3">
+<link rel="stylesheet" href="vr.css?v=4">
 </head>
 <body>
 <canvas id="gl" aria-label="The verse, floating in the room"></canvas>
@@ -48,11 +48,20 @@
   </div>
 </header>
 
+<div id="start" class="start" hidden>
+  <div class="card">
+    <strong class="brand">Global Quran <em>VR</em></strong>
+    <p>The Qur'an, floating in your room.</p>
+    <button id="sAR" type="button" class="gold" hidden>Start in your room</button>
+    <button id="sVR" type="button" hidden>Start in VR</button>
+  </div>
+</div>
+
 <button id="bShow" type="button" class="show" hidden>Controls</button>
 <p class="hint" id="hint">Drag to look around. Click the floating controls under the verse, or use the bar above.</p>
 <div class="toast" id="toast" hidden></div>
 <audio id="au" crossorigin="anonymous" preload="auto"></audio>
-<script type="module" src="vr.js?v=30"></script>
+<script type="module" src="vr.js?v=32"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>
