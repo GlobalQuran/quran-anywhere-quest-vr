@@ -83,7 +83,7 @@ The words can be made easier to read in any room with **Shade behind words**, **
 
 - The verse is placed where you are looking when the session starts, about 2.4 m away at eye level; **squeeze** (grip) to bring it back in front of you.
 - **Look down** and the controls appear under the verse (previous, play / pause, next, what a tap does, floating words / book card, settings). Point and pinch or press the trigger. A pinch on the verse goes to the next verse.
-- The app is about your own room: it starts in mixed reality, so you see your real surroundings with the words floating in them. There are no virtual backdrops (ripples, night sky, aurora, virtual rooms were removed on 13 Nov 2026). Closed VR with plain dark is only a fallback for a headset that has no passthrough.
+- The app is about your own room: it starts in mixed reality, so you see your real surroundings with the words floating in them. There are no virtual backdrops (ripples, night sky, aurora, virtual rooms, plain-dark closed VR and the Enter VR button were removed on 13 Nov 2026).
 - **Launch:** the app starts the room session by itself. If the headset wants a tap first, a big **Start in your room** card is shown, and it comes back when you leave the session, so the app is never a blank page.
 - Text is drawn with a soft dark outline so it stays readable over a bright wall. The browser cannot see the camera feed, so it cannot adapt to the room.
 

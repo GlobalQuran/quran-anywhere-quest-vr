@@ -349,7 +349,7 @@ const dimmer = new THREE.Mesh(new THREE.SphereGeometry(40, 32, 20), new THREE.Me
 const setDim = v => { S.dim = v; dimmer.material.opacity = v; dimmer.visible = v > 0 && S.bg === "passthrough"; };   // it dims your own room (mixed reality)
 const BACK = { dark: { g: new THREE.Group(), bg: 0x06080b }, page: { g: pageBack(), bg: S.page === "night" ? 0x141e20 : 0xa3b3ab }, passthrough: { g: new THREE.Group(), bg: null } };   // your own room (nothing drawn into it), plain dark if a headset has no passthrough, the reader's page in the browser preview
 Object.values(BACK).forEach(b => { b.g.visible = false; world.add(b.g); });
-function autoBg() { if (S.bgTest) return; setBg(S.xr === "immersive-ar" ? "passthrough" : "dark"); }   // your own room in mixed reality (floating words and the book card alike: nothing around them); plain dark in a closed VR headset
+function autoBg() { if (S.bgTest) return; setBg(S.xr ? "passthrough" : "dark"); }   // (the flat browser preview has a dark page behind it)   // your own room in mixed reality (floating words and the book card alike: nothing around them); plain dark in a closed VR headset
 function setPage(p) {
   S.page = p; BACK.page.g.userData.paint(p === "night"); BACK.page.bg = p === "night" ? 0x141e20 : 0xa3b3ab; if (S.bg === "page") scene.background = new THREE.Color(BACK.page.bg); syncAll(); if (S.settings) spDraw(); show(); toast(p === "night" ? "Night theme" : "Day theme");
 }
@@ -635,20 +635,19 @@ canvas.addEventListener("webglcontextrestored", () => { try { show(true); } catc
 /* the app launches straight into the room (mixed reality, else VR). A page may need a tap before it can start a session, so if that is refused a big Start card waits: the app is never a blank page. It also returns when you leave the headset. */
 const startCard = $("#start"); let autoTried = false;
 const startBtns = () => { startCard.hidden = false; };
-function wireStart(sup) { $("#sAR").hidden = !sup["immersive-ar"]; $("#sVR").hidden = !!sup["immersive-ar"] || !sup["immersive-vr"]; $("#sAR").onclick = () => { startCard.hidden = true; enter("immersive-ar"); }; $("#sVR").onclick = () => { startCard.hidden = true; enter("immersive-vr"); }; }
+function wireStart() { $("#sAR").onclick = () => { startCard.hidden = true; enter(); }; }
 async function setupXR() {
   const xr = navigator.xr, note = $("#xrNote");
   if (!xr) { note.textContent = "Browser preview. Open this page in the Meta Quest Browser, or use the Immersive Web Emulator, for VR."; return; }
-  let any = false; const sup = {};
-  for (const [mode, sel] of [["immersive-ar", "#bAR"], ["immersive-vr", "#bVR"]]) { try { if (await xr.isSessionSupported(mode)) { any = true; sup[mode] = true; $(sel).hidden = false; $(sel).onclick = () => enter(mode); } } catch (e) {} }
-  if (sup["immersive-ar"]) $("#bVR").hidden = true;   // the app is about your own room: closed VR is only offered where a headset has no passthrough
-  if (!any) { note.textContent = "No headset or emulator session found: browser preview."; return; }
-  wireStart(sup); S.sup = sup;
+  let ok = false; try { ok = await xr.isSessionSupported("immersive-ar"); } catch (e) {}
+  if (!ok) { note.textContent = "Mixed reality (your own room) isn't available here: browser preview."; return; }
+  $("#bAR").hidden = false; $("#bAR").onclick = () => enter(); wireStart(); S.sup = true;
   if (qs.get("start") === "0") return;   // (tests: stay in the page)
   startBtns();   // the card is there at once, so the page never looks empty while the session starts
-  if (!autoTried) { autoTried = true; const ok = await enter(sup["immersive-ar"] ? "immersive-ar" : "immersive-vr", true); if (ok) startCard.hidden = true; }
+  if (!autoTried) { autoTried = true; if (await enter(true)) startCard.hidden = true; }
 }
-async function enter(mode, auto) {
+async function enter(auto) {
+  const mode = "immersive-ar";   // the app is your own room: no virtual backdrops, no closed-VR mode
   try {
     const session = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] });
     anInit(); au.muted = true; au.src = audioUrl(); au.play().then(() => { au.pause(); au.muted = false; }).catch(() => { au.muted = false; });   // the click that starts the session also unlocks sound
