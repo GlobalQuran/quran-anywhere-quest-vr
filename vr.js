@@ -3,6 +3,7 @@
    Text comes from the Global Quran API; each verse is laid out by the browser itself (so Arabic joins and tajweed colours stay correct), drawn to a texture, and hung in space. */
 import * as THREE from "./vendor/three.module.min.js";
 import qrcode from "./vendor/qrcode.mjs";   // MIT, for the Share card
+import * as OFFL from "./offline.js";   // offline mode: saved surahs read and play with no internet
 
 const $ = s => document.querySelector(s);
 const API = "https://api.globalquran.com", AUDIO = "https://audio.globalquran.com", ASSETS = "https://cdn.globalquran.com";   // ASSETS: the Mushaf page fonts and glyph data
@@ -16,6 +17,10 @@ const TJ_KEYCOL = { h: "h", s: "h", l: "h", n: "n", p: "p", m: "m", o: "m", q: "
 const glowCss = () => { const g = S.glow; return `text-shadow:${g > 0 ? `0 0 ${Math.round(6 + 12 * g)}px rgba(255,248,225,${(.95 * g).toFixed(2)}),0 0 ${Math.round(18 + 30 * g)}px rgba(255,222,140,${(.75 * g).toFixed(2)}),` : ""}0 0 ${Math.round(16 * (1 - .7 * g))}px rgba(0,0,0,${(.6 * (1 - .6 * g)).toFixed(2)}),0 0 3px rgba(0,0,0,.75)`; };
 const S = { s: 1, a: 1, tr: "en.sahih", bg: "dark", page: "day", bgTest: false, dim: 0, shade: .55, glow: .3, tlit: true, ar: true, trRec: "auto", mode: "listen", view: "float", settings: false, share: false, autohide: true, wakeAt: 0, cur: null, recs: [], ctl: "look", font: "mushaf", tj: true, playing: false, reciter: "ar.alafasy", xr: "", surahs: [], trs: [] };
 let tok = 0;
+/* ---------- saved settings: what you chose is still chosen next time you open the app (the place you were reading is not saved, a shared link opens where it says) ---------- */
+const SAVE_KEYS = ["tr", "page", "dim", "shade", "glow", "tlit", "ar", "trRec", "mode", "view", "autohide", "ctl", "font", "tj", "reciter"], LSK = "gq.settings.v1"; let saveOn = false, saveT = 0;
+try { const o = JSON.parse(localStorage.getItem(LSK) || "{}"); for (const k of SAVE_KEYS) if (k in o && typeof o[k] === typeof S[k]) S[k] = o[k]; } catch (e) {}
+function saveSettings() { if (!saveOn) return; clearTimeout(saveT); saveT = setTimeout(() => { try { const o = {}; for (const k of SAVE_KEYS) o[k] = S[k]; localStorage.setItem(LSK, JSON.stringify(o)); } catch (e) {} }, 300); }
 
 /* ---------- small helpers ---------- */
 const toastEl = $("#toast"); let toastT = 0;
@@ -29,13 +34,13 @@ const cache = new Map();
 const qcfCache = new Map();
 async function loadQcf(n) {   // [ayah][word] = [glyph, uthmani, translation, transliteration, page, isEnd], the same data the reader uses
   if (qcfCache.has(n)) return qcfCache.get(n);
-  const r = await fetch(`${ASSETS}/quran_data/qcf/${n}.json`); if (!r.ok) throw new Error("glyph data " + r.status);
+  const r = await OFFL.gfetch(`${ASSETS}/quran_data/qcf/${n}.json`); if (!r.ok) throw new Error("glyph data " + r.status);
   const d = await r.json(); qcfCache.set(n, d); return d;
 }
 async function loadSurah(n, tr, arabic) {
   const k = n + "|" + tr + "|" + arabic; if (cache.has(k)) return cache.get(k);
   const ids = [...(arabic ? ["quran-uthmani", "quran-tajweed"] : []), ...(tr ? [tr] : [])]; if (!ids.length) return {};   // no translation chosen and the glyph data is enough
-  const r = await fetch(`${API}/v1/surah/${n}/${ids.map(encodeURIComponent).join("%7C")}`); if (!r.ok) throw new Error("API " + r.status);
+  const r = await OFFL.gfetch(`${API}/v1/surah/${n}/${ids.map(encodeURIComponent).join("%7C")}`); if (!r.ok) throw new Error("API " + r.status);
   const d = await r.json(), out = {};
   for (const id of ids) out[id] = Object.values((d.quran || {})[id] || {}).sort((a, b) => a.ayah - b.ayah).map(v => v.verse);
   cache.set(k, out); return out;
@@ -46,7 +51,7 @@ let fontB64 = "";
 const b64cache = new Map();
 async function b64(url) {   // a font file as base64, so it can travel inside the SVG that carries the text
   if (b64cache.has(url)) return b64cache.get(url);
-  const u = new Uint8Array(await (await fetch(url)).arrayBuffer()); let s = "";
+  const u = new Uint8Array(await (await OFFL.gfetch(url)).arrayBuffer()); let s = "";
   for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
   const v = btoa(s); b64cache.set(url, v); return v;
 }
@@ -294,7 +299,7 @@ function voices() { const gl = meta(S.s).g + S.a - 1, out = []; if (S.reciter) o
 const audioUrl = () => voices()[0];
 async function loadRecs() {   // the reciters that have an mp3 (best bitrate first), as the reader lists them
   try {
-    const d = (await (await fetch(`${API}/v2/list/recitor`)).json()).list || {}, rank = ["mp3-128", "mp3-192", "mp3-64", "mp3-48", "mp3-40", "mp3-32"], bad = ["inactive", "disabled"];
+    const d = (await (await OFFL.gfetch(`${API}/v2/list/recitor`, { net: true })).json()).list || {}, rank = ["mp3-128", "mp3-192", "mp3-64", "mp3-48", "mp3-40", "mp3-32"], bad = ["inactive", "disabled"];
     const all = Object.entries(d).map(([id, v]) => { const k = rank.find(r => v.media && v.media[r] && !bad.includes(v.media[r].status)); return k ? { id, lang: v.language_code, name: v.english_name || v.name || id, kbs: k.split("-")[1] } : null; }).filter(Boolean);
     all.forEach(r => REC.set(r.id, r.kbs));
     S.recs = all.filter(r => r.lang === "ar").sort((a, b) => (a.id === "ar.alafasy" ? -1 : b.id === "ar.alafasy" ? 1 : a.name.localeCompare(b.name)));
@@ -304,15 +309,16 @@ async function loadRecs() {   // the reciters that have an mp3 (best bitrate fir
   } catch (e) {}
 }
 const recName = id => id === "" ? "Off" : id === "auto" ? "Auto" + (trVoice() ? ": " + ((S.trRecs.find(r => r.id === trVoice()) || {}).name || "") : " (needs a translation with a voice)") : (S.recs.concat(S.trRecs).find(r => r.id === id) || {}).name || id;
-function setReciter(id) { S.reciter = id; $("#selR").value = id; if (S.playing) playNow(); toast("Reciter: " + recName(id)); }
-function setTrRec(id) { S.trRec = id; $("#selTR").value = id; if (S.playing) playNow(); toast("Translation voice: " + recName(id)); }
+function setReciter(id) { saveSettings(); S.reciter = id; $("#selR").value = id; if (S.playing) playNow(); toast("Reciter: " + recName(id)); }
+function setTrRec(id) { saveSettings(); S.trRec = id; $("#selTR").value = id; if (S.playing) playNow(); toast("Translation voice: " + recName(id)); }
+let playTok = 0;
 async function playNow() {
   anInit(); if (AN && AN.ctx.state !== "running") AN.ctx.resume().catch(() => {});
-  S.queue = voices(); S.seg = 0; au.src = S.queue[0]; S.playing = true; draw();
+  const my = ++playTok; S.queue = voices(); S.seg = 0; S.playing = true; draw(); const src = await OFFL.audioSrc(S.queue[0]); if (my !== playTok) return; au.src = src;   // a saved recitation plays from the headset
   try { await au.play(); } catch (e) { S.playing = false; draw(); toast(e && e.name === "NotAllowedError" ? "Tap play to start the recitation" : "Couldn't play this recitation"); }
 }
-function pause() { S.playing = false; au.pause(); draw(); }
-const nextVoice = () => { if (S.seg + 1 < (S.queue || []).length) { S.seg++; au.src = S.queue[S.seg]; au.play().catch(() => {}); return true; } return false; };
+function pause() { playTok++; S.playing = false; au.pause(); draw(); }
+const nextVoice = () => { if (S.seg + 1 < (S.queue || []).length) { const my = ++playTok, i = ++S.seg; OFFL.audioSrc(S.queue[i]).then(src => { if (my !== playTok) return; au.src = src; au.play().catch(() => {}); }); return true; } return false; };
 au.addEventListener("ended", () => { if (S.playing && !nextVoice()) step(1, true); });
 au.addEventListener("error", () => { if (S.playing && nextVoice()) return; if (S.playing) { S.playing = false; draw(); toast("This recitation file isn't available"); } });
 
@@ -404,7 +410,7 @@ function draw() {
 /* what a tap does: by default it plays / pauses (user decision, 10 Nov 2026); the mode button can make a tap turn to the next verse instead (previous: the strip, a hand flick, the controller, the arrow keys). */
 const MODES = [["read", "A tap turns to the next verse"], ["listen", "A tap plays or pauses"]];
 function setMode(m) {
-  S.mode = m; if (m !== "listen" && S.playing) pause(); $("#selM").value = m; draw();
+  S.mode = m; saveSettings(); if (m !== "listen" && S.playing) pause(); $("#selM").value = m; draw();
   toast(MODES.find(x => x[0] === m)[1]);
 }
 function tapVerse() { if (S.mode === "listen") toggle(); else step(1); }   // by default a tap plays / pauses (user decision, 10 Nov 2026); the mode button can make a tap turn to the next verse instead
@@ -422,10 +428,21 @@ const SW = 1300, SH = 1040, spCv = document.createElement("canvas"); spCv.width 
 const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3 * SH / SW), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spCv), transparent: true, depthWrite: false, toneMapped: false }));
 sp.renderOrder = 9; sp.position.set(1.45, 1.3, 1.1); sp.rotation.y = -.72; sp.visible = false; verse.add(sp); sp.material.map.colorSpace = THREE.SRGBColorSpace;
 const SPS = { page: "main", tab: "read", pg: 0, lang: "" }; let HIT = [], glowT = 0;
+/* ---------- Offline tab: save a surah or the whole Qur'an on the headset (offline.js does the work) ---------- */
+const OFFCTX = { meta, recUrl, API, ASSETS }, OS = { scope: "surah", rec: true, sure: 0 }, OF = OFFL.OFF;
+const offNs = () => OS.scope === "whole" ? Array.from({ length: 114 }, (_, i) => i + 1) : [S.s];
+const offOpts = () => { const ar = OS.rec ? (S.reciter || (trVoice() ? "" : "ar.alafasy")) : "", tv = OS.rec ? trVoice() : ""; return { tr: S.tr, tj: S.tj && S.font === "mushaf", arabicVoice: ar, transVoice: tv, voices: [ar, tv].filter(Boolean) }; };
+async function offEst() {   // the size, worked out on a few real files, before anything is saved
+  const o = offOpts(), key = [OS.scope, S.s, OS.rec, o.arabicVoice, o.transVoice, o.tr, o.tj].join("|"); if (OF.estFor === key) return; OF.estFor = key; OF.est = null;
+  let b = 0; try { b = await OFFL.estimate(OFFCTX, offNs(), o); } catch (e) {}
+  if (OF.estFor === key) { OF.est = b; if (S.settings && SPS.tab === "offline" && SPS.page === "main") spDraw(); }
+}
+OF.onChange = () => { if (S.settings && SPS.tab === "offline" && SPS.page === "main") spDraw(); };
+const offStart = () => OFFL.start(OFFCTX, OFFL.plan(OFFCTX, offNs(), offOpts()));
 const langName = c => { try { return new Intl.DisplayNames(["en"], { type: "language" }).of(c) || c; } catch (e) { return c; } };
 const trName = () => { const t = S.trs.find(x => x.id === S.tr); return S.tr ? (t ? `${langName(t.lang)} · ${t.name}` : S.tr) : "None"; };
 function syncAll() {
-  syncHud(); const set = (id, v) => { const e = $(id); if (e) e.value = v; };
+  saveSettings(); syncHud(); const set = (id, v) => { const e = $(id); if (e) e.value = v; };
   set("#selT", S.tr); set("#selF", S.font); set("#selV", S.view); set("#selR", S.reciter); set("#selPg", S.page); set("#selTR", S.trRec); $("#cTl").checked = S.tlit; $("#cAr").checked = S.ar; $("#cAh").checked = S.autohide; set("#selM", S.mode); set("#selC", S.ctl);
   set("#rGlow", Math.round(S.glow * 100)); set("#rShade", Math.round(S.shade * 100)); set("#rDim", Math.round(S.dim * 100)); $("#cTj").checked = S.tj;
 }
@@ -474,7 +491,7 @@ function spDraw() {
     txt(`${SPS.pg + 1} of ${pages}`, SW / 2, SH - 74, "500 30px " + SANS, "#cfc8b6", "center"); return;
   }
   txt("Settings", 60, 60, "700 44px " + SANS, "#d5b75b"); btn(SW - 230, 24, 190, 70, "Close", () => toggleSettings(false));
-  const TABS = [["read", "Reading"], ["text", "Text"], ["audio", "Audio"], ["look", "Display"]]; if (SUPPORT_ON && IAP.state === "ready") TABS.push(["support", "Support"]);   // HIDDEN on purpose (SUPPORT_ON = false): no donation UI and no store call until it is switched back on, maybe as a Pro later
+  const TABS = [["read", "Reading"], ["text", "Text"], ["audio", "Audio"], ["look", "Display"], ["offline", "Offline"]]; if (SUPPORT_ON && IAP.state === "ready") TABS.push(["support", "Support"]);   // HIDDEN on purpose (SUPPORT_ON = false): no donation UI and no store call until it is switched back on, maybe as a Pro later
   if (SPS.tab === "support" && !(SUPPORT_ON && IAP.state === "ready")) SPS.tab = "read";
   const tw = (SW - 80 - (TABS.length - 1) * 14) / TABS.length;   // each tab holds one kind of choice
   TABS.forEach(([k, l], i) => btn(40 + i * (tw + 14), 112, tw, 76, l, () => { SPS.tab = k; if (k === "support") iapLoad(); spDraw(); }, { on: SPS.tab === k, font: "600 29px " + SANS }));
@@ -509,6 +526,29 @@ function spDraw() {
     drill("Arabic reciter", recName(S.reciter), "rec");
     drill("Translation voice", recName(S.trRec), "trrec");
     hint("Each verse plays the Arabic first, then the translation voice.");
+  } else if (SPS.tab === "offline") {
+    const pct = OF.total ? Math.min(1, OF.done / OF.total) : 0, busy = OF.state === "saving", mid = OF.state === "paused", est = OF.est, o = offOpts();
+    head("Save for offline");
+    seg(row("Save"), [[`This surah · ${meta(S.s).en}`, OS.scope === "surah", () => { if (!busy && !mid) { OS.scope = "surah"; spDraw(); } }], ["The whole Qur'an", OS.scope === "whole", () => { if (!busy && !mid) { OS.scope = "whole"; spDraw(); } }]]);
+    seg(row("Recitation"), [["With the chosen voices", OS.rec, () => { if (!busy && !mid) { OS.rec = true; spDraw(); } }], ["Text only", !OS.rec, () => { if (!busy && !mid) { OS.rec = false; spDraw(); } }]]);
+    const y0 = Y - 34 + 22;   // just under the two rows
+    if (!OF.supported) txt("Saving isn't available in this browser.", 60, y0 + 18, "400 27px " + SANS, "#f6e3a6");
+    else if (busy || mid) { x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.roundRect(60, y0 + 4, SW - 120, 14, 7); x.fill(); x.fillStyle = "#d5b75b"; x.beginPath(); x.roundRect(60, y0 + 4, Math.max(14, (SW - 120) * pct), 14, 7); x.fill(); txt(`${busy ? "Saving" : "Paused"} · ${Math.round(pct * 100)}%   ${OFFL.fmt(OF.bytes)} saved so far`, 60, y0 + 40, "400 27px " + SANS, "#cfc8b6"); }
+    else txt(est === null ? "Working out the size…" : `About ${OFFL.fmt(est)}${OF.free ? "  ·  " + OFFL.fmt(OF.free) + " free on this headset" : ""}${OS.scope === "whole" ? "  ·  best on Wi-Fi" : ""}`, 60, y0 + 18, "400 27px " + SANS, est !== null && OF.free && est > OF.free * .9 ? "#f6a6a6" : "#9a9484");
+    const by = y0 + 62;
+    if (busy) { btn(60, by, 580, BH, "Pause", () => OFFL.pause()); btn(660, by, 580, BH, "Stop", () => OFFL.cancel()); }
+    else if (mid) { btn(60, by, 580, BH, "Resume", () => { offStart(); }, { on: true }); btn(660, by, 580, BH, "Stop", () => OFFL.cancel()); }
+    else btn(60, by, SW - 120, BH, OF.supported ? `Save for offline${est ? "  ·  about " + OFFL.fmt(est) : ""}` : "Not available", () => { if (OF.supported) offStart(); }, { on: OF.supported && est !== null, font: "700 33px " + SANS });
+    if (OF.msg) txt(OF.msg, 60, by + BH + 32, "500 26px " + SANS, "#f6e3a6", "left", SW - 120);
+    Y = by + BH + 64;
+    head("Saved on this headset");
+    const ns = Object.keys(OF.saved).map(Number).sort((a, b) => a - b), nm = ns.slice(0, 5).map(n => meta(n).en).join(", ") + (ns.length > 5 ? ` and ${ns.length - 5} more` : "");
+    txt(ns.length ? `${ns.length === 114 ? "The whole Qur'an" : ns.length + (ns.length === 1 ? " surah" : " surahs")} · ${OFFL.fmt(OFFL.savedBytes())}` : "Nothing saved yet. Saved surahs open and play with no internet.", 60, Y, "500 28px " + SANS, "#f1ece0", "left", SW - 120);
+    if (ns.length) { txt(nm, 60, Y + 38, "400 25px " + SANS, "#9a9484", "left", SW - 120);
+      const bw = (SW - 120 - 20) / 2, ry = Y + 68, sure = OS.sure > performance.now();
+      btn(60, ry, bw, BH - 8, OF.saved[S.s] ? `Remove ${meta(S.s).en}` : "Remove this surah", async () => { if (OF.saved[S.s]) { await OFFL.remove(OFFCTX, [S.s]); OF.msg = "Removed."; spDraw(); } }, { font: "500 28px " + SANS });
+      btn(60 + bw + 20, ry, bw, BH - 8, sure ? "Tap again to remove all" : "Remove all saved", async () => { if (sure) { OS.sure = 0; await OFFL.removeAll(); spDraw(); } else { OS.sure = performance.now() + 4000; spDraw(); setTimeout(() => { if (S.settings && SPS.tab === "offline") spDraw(); }, 4100); } }, { font: "500 28px " + SANS, on: sure }); }
+    offEst();
   } else if (SPS.tab === "support") {   // what we are asking first (a heart, a title, two quiet lines, four amounts), then a verse about giving below it
     const cx = SW / 2, wrap = (s, font, maxw) => { x.font = font; const out = []; let line = ""; for (const w of String(s).split(" ")) { const t = line ? line + " " + w : w; if (line && x.measureText(t).width > maxw) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; };
     x.fillStyle = "#d5b75b"; x.save(); x.translate(cx, 262); x.scale(1.05, 1.05); x.beginPath(); x.moveTo(0, 28); x.bezierCurveTo(-62, -8, -38, -54, 0, -22); x.bezierCurveTo(38, -54, 62, -8, 0, 28); x.fill(); x.restore();
@@ -690,7 +730,7 @@ function buildHud() {
 }
 async function loadTrList() {
   try {
-    const d = await (await fetch(`${API}/v2/list/translation`)).json(), list = Object.entries(d.list || {}).filter(([, v]) => v.type === "translation" && v.format === "text").map(([id, v]) => ({ id, lang: v.language_code, name: v.name || v.english_name || id }));
+    const d = await (await OFFL.gfetch(`${API}/v2/list/translation`, { net: true })).json(), list = Object.entries(d.list || {}).filter(([, v]) => v.type === "translation" && v.format === "text").map(([id, v]) => ({ id, lang: v.language_code, name: v.name || v.english_name || id }));
     S.trs = list; list.sort((a, b) => a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name));
     $("#selT").innerHTML = `<option value="">None</option>` + list.map(t => `<option value="${t.id}">${t.lang.toUpperCase()} · ${esc(t.name)}</option>`).join(""); $("#selT").value = S.tr; if (S.settings) spDraw();
   } catch (e) {}
@@ -769,10 +809,10 @@ renderer.setAnimationLoop((t, frame) => {
   resize(); draw();
   try { S.surahs = (await (await fetch("data/surahs.json")).json()).surahs; } catch (e) { S.surahs = Array.from({ length: 114 }, (_, i) => ({ n: i + 1, en: "Surah " + (i + 1), c: 286, g: 1 })); toast("Couldn't load the surah list"); }
   const n = parseInt(qs.get("s"), 10), a = parseInt(qs.get("a"), 10); S.s = n >= 1 && n <= 114 ? n : 1; S.a = a >= 1 ? a : 1; S.tr = qs.get("t") === "none" ? "" : (qs.get("t") || S.tr); if (qs.get("view") === "book") S.view = "book"; if (qs.has("rec")) S.reciter = qs.get("rec") === "off" ? "" : qs.get("rec"); if (qs.has("trrec")) S.trRec = qs.get("trrec") === "off" ? "" : qs.get("trrec"); if (qs.get("tl") === "1") S.tlit = true; if (qs.get("font") === "amiri") S.font = "amiri"; $("#selF").value = S.font;
-  buildHud(); loadTrList(); loadRecs(); if (qs.get("theme") === "night" || qs.get("page") === "night") { S.page = "night"; BACK.page.g.userData.paint(true); BACK.page.bg = 0x141e20; } if (qs.get("bg")) { S.bgTest = true; setBg(qs.get("bg")); } else autoBg(); if (["listen", "read"].includes(qs.get("mode"))) { S.mode = qs.get("mode"); $("#selM").value = S.mode; draw(); } if (qs.get("ctl") === "always") { S.ctl = "always"; $("#selC").value = "always"; }
+  buildHud(); setShade(S.shade); $("#rShade").value = Math.round(S.shade * 100); loadTrList(); loadRecs(); if (qs.get("theme") === "night" || qs.get("page") === "night") { S.page = "night"; BACK.page.g.userData.paint(true); BACK.page.bg = 0x141e20; } if (qs.get("bg")) { S.bgTest = true; setBg(qs.get("bg")); } else autoBg(); if (["listen", "read"].includes(qs.get("mode"))) { S.mode = qs.get("mode"); $("#selM").value = S.mode; draw(); } if (qs.get("ctl") === "always") { S.ctl = "always"; $("#selC").value = "always"; }
   if (qs.get("glow") != null) { S.glow = Math.min(1, Math.max(0, +qs.get("glow") || 0)); $("#rGlow").value = Math.round(S.glow * 100); }
   if (qs.get("shade") != null) { setShade(Math.min(1, Math.max(0, +qs.get("shade") || 0))); $("#rShade").value = Math.round(S.shade * 100); }
   if (qs.get("dim")) { setDim(Math.min(.8, +qs.get("dim") || 0)); $("#rDim").value = Math.round(S.dim * 100); } if (qs.get("autohide") === "0") S.autohide = false; if (qs.get("iap") === "demo") IAP.demo = true; wake();
-  setupXR(); iapLoad(); syncAll(); draw(); await show(); if (qs.get("settings")) { if (qs.get("tab")) SPS.tab = qs.get("tab"); toggleSettings(true); if (SPS.tab === "support") iapLoad(); } if (qs.get("share")) toggleShare(true);
-  window.__vr = { S, press, go, setBg, recentre, BACK, verse, scene, camera, strip, flickDetect, FLICK, toggle, holdCheck, toggleSettings, spTap, setView, sp, P, voices, IAP, iapLoad, iapBuy, toggleShare, shDraw, shTap, shareLink, wake, handle, SPS, spDraw, IDLE, shp, look: (y, p) => { yaw = y; pitch = p; }, pick };   // for testing from the console
+  setupXR(); iapLoad(); syncAll(); draw(); await show(); saveOn = true; if (qs.get("settings")) { if (qs.get("tab")) SPS.tab = qs.get("tab"); toggleSettings(true); if (SPS.tab === "support") iapLoad(); } if (qs.get("share")) toggleShare(true);
+  window.__vr = { OFFL, OS, offStart, offNs, offOpts, offEst, S, press, go, setBg, recentre, BACK, verse, scene, camera, strip, flickDetect, FLICK, toggle, holdCheck, toggleSettings, spTap, setView, sp, P, voices, IAP, iapLoad, iapBuy, toggleShare, shDraw, shTap, shareLink, wake, handle, SPS, spDraw, IDLE, shp, look: (y, p) => { yaw = y; pitch = p; }, pick };   // for testing from the console
 })();
