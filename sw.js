@@ -1,6 +1,6 @@
 /* Global Quran VR service worker: keeps the app itself (the page, scripts, fonts, frames) so it opens at once and offline.
    The Qur'an text, translations and recitations come from the Global Quran API / CDN and are NOT cached here; offline mode (offline.js) saves them in its own bucket "gqvr-offline", which this file never deletes. */
-const V = "gqvr-8";
+const V = "gqvr-9";
 const SHELL = ["./", "index.html", "vr.css", "vr.js", "offline.js", "manifest.webmanifest", "data/surahs.json", "vendor/three.module.min.js", "vendor/qrcode.mjs",
   "fonts/AmiriQuran-Regular.ttf", "fonts/sura_names.woff2", "img/icons/icon-192.png", "img/icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

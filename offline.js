@@ -18,14 +18,19 @@ const persist = () => { try { localStorage.setItem(LS, JSON.stringify(OFF.saved)
 export const savedCount = () => Object.keys(OFF.saved).length;
 export const savedBytes = () => Object.values(OFF.saved).reduce((s, r) => s + (r.b || 0), 0);
 
+/* The Quest app's own API key, sent to the Global Quran API (X-API-Key) so the admin usage pages count this app apart from the website and the other apps.
+   An identification key, not a secret. Only requests to the API carry it (audio and fonts come from other hosts). */
+const API_KEY = "gq_quest_c1fab42918ac3eca3337c1dbdcd36bed";
+const netFetch = (url, init = {}) => String(url).startsWith("https://api.globalquran.com/") ? fetch(url, { ...init, headers: { ...(init.headers || {}), "X-API-Key": API_KEY } }) : fetch(url, init);
+
 /* ---------- reading: the saved copy first, then the network ---------- */
 export async function gfetch(url, opt = {}) {
   if (ok && !opt.net) { try { const m = await (await store()).match(url); if (m) return m; } catch (e) {} }
   if (opt.net) {   // a list that can change: the network first (and keep a copy for offline), the saved copy when there is no network
-    try { const r = await fetch(url); if (r.ok && ok) { try { (await store()).put(url, r.clone()); } catch (e) {} } return r; }
+    try { const r = await netFetch(url); if (r.ok && ok) { try { (await store()).put(url, r.clone()); } catch (e) {} } return r; }
     catch (e) { if (ok) { const m = await (await store()).match(url); if (m) return m; } throw e; }
   }
-  return fetch(url);
+  return netFetch(url);
 }
 let blobUrl = "";
 export async function audioSrc(url) {   // a saved recitation plays from the headset; anything else streams
@@ -36,7 +41,7 @@ export async function audioSrc(url) {   // a saved recitation plays from the hea
 /* ---------- what a save would hold ---------- */
 const pagesOf = (ctx, n) => { const a = ctx.meta(n).p, b = n < 114 ? ctx.meta(n + 1).p : 604; return { from: a, to: Math.max(a, b) }; };
 const ayahs = (ctx, ns) => ns.reduce((s, n) => s + ctx.meta(n).c, 0);
-async function headSize(url) { try { const r = await fetch(url, { method: "HEAD" }); return +r.headers.get("content-length") || 0; } catch (e) { return 0; } }
+async function headSize(url) { try { const r = await netFetch(url, { method: "HEAD" }); return +r.headers.get("content-length") || 0; } catch (e) { return 0; } }
 export async function estimate(ctx, ns, o) {   // bytes, about (audio is measured on a few real files, the rest is a typical size)
   let pages = 0; for (const n of ns) { const p = pagesOf(ctx, n); pages += p.to - p.from + 1; }
   let bytes = pages * (o.tj ? 270e3 : 190e3) + ayahs(ctx, ns) * 2600 + ns.length * 20e3;
@@ -57,7 +62,7 @@ async function put(url, retries = 2) {   // saves one file unless it is already 
   if (await c.match(url)) return 0;
   for (let t = 0; ; t++) {
     if (OFF.paused || OFF.cancel) throw STOP;
-    try { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status); const n = +r.headers.get("content-length") || 0; await c.put(url, r); return n; }
+    try { const r = await netFetch(url); if (!r.ok) throw new Error("HTTP " + r.status); const n = +r.headers.get("content-length") || 0; await c.put(url, r); return n; }
     catch (e) { if (e === STOP) throw e; if (t >= retries) throw e; await new Promise(res => setTimeout(res, 600 * (t + 1))); }
   }
 }
