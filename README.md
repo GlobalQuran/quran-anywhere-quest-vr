@@ -66,8 +66,12 @@ make start     # http://localhost:8791
 
 Text, fonts and audio come from the [Global Quran API](https://docs.globalquran.com) and CDN. The API key in the code only identifies the app; it isn't a secret.
 
-**Credits:** three.js (MIT, `vendor/`); fonts, frame art and surah data from the Global Quran reader.
-
 ## Part of Quran Anywhere
 
 The Global Quran reader on every screen: [web](https://github.com/GlobalQuran/quran-anywhere) · [Apple TV](https://github.com/GlobalQuran/quran-anywhere-apple-tv) · [Android TV](https://github.com/GlobalQuran/quran-anywhere-android-tv) · [LG TV](https://github.com/GlobalQuran/quran-anywhere-lg-tv) · [Apple Vision Pro](https://github.com/GlobalQuran/quran-anywhere-vision-pro) · **Meta Quest** · [WordPress](https://github.com/GlobalQuran/quran-anywhere-wordpress)
+
+## License
+
+The code is licensed under [Apache 2.0](LICENSE). The names "Global Quran" and "Quran Anywhere" and their logos are not part of that license, so if you build on this code, please give your app its own name.
+
+The Quran text, translations, recitations and Mushaf fonts (from [Quran.com](https://quran.com)) come from their own sources and keep their own terms. Bundled pieces keep their own licenses: three.js and the QR code library (both MIT, see `vendor/`), and the 360° room photos in `rooms/` (CC0, from [Poly Haven](https://polyhaven.com)).
