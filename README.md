@@ -68,7 +68,7 @@ Text, fonts and audio come from the [Global Quran API](https://docs.globalquran.
 
 ## Part of Quran Anywhere
 
-The Global Quran reader on every screen: [web](https://github.com/GlobalQuran/quran-anywhere) · [Apple TV](https://github.com/GlobalQuran/quran-anywhere-apple-tv) · [Android TV](https://github.com/GlobalQuran/quran-anywhere-android-tv) · [LG TV](https://github.com/GlobalQuran/quran-anywhere-lg-tv) · [Apple Vision Pro](https://github.com/GlobalQuran/quran-anywhere-vision-pro) · **Meta Quest** · [WordPress](https://github.com/GlobalQuran/quran-anywhere-wordpress)
+The Global Quran reader on every screen: [web](https://github.com/GlobalQuran/quran-anywhere) · [phones, tablets and computers](https://github.com/GlobalQuran/quran-anywhere-app) · [Apple TV](https://github.com/GlobalQuran/quran-anywhere-apple-tv) · [Android TV](https://github.com/GlobalQuran/quran-anywhere-android-tv) · [LG TV](https://github.com/GlobalQuran/quran-anywhere-lg-tv) · [Apple Watch and Wear OS](https://github.com/GlobalQuran/quran-anywhere-watch) · [Apple Vision Pro](https://github.com/GlobalQuran/quran-anywhere-vision-pro) · **Meta Quest** · [WordPress](https://github.com/GlobalQuran/quran-anywhere-wordpress)
 
 ## License
 
